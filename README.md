@@ -1,12 +1,58 @@
 # RowHop
 
-Open [the M0 review](docs/m0/index.html) after extracting the full archive. The [development plan](../booking-design/RowHop-development-plan.pdf) covers the milestones. The [benchmark](../rowhop-benchmark/RowHop-benchmark.html) records the framework decision.
+Responsive cinema and football booking for Addis Ababa. M1 is a local sandbox for public discovery, tab-scoped party and seat preferences, customer authentication, invitation claims and a private wallet shell. No real seats, money or tickets change hands.
 
-## Design review
+[Architecture](docs/m0/01-architecture.md) · [Data model](docs/m0/02-data-model.md) · [Target API](docs/m0/openapi.yaml) · [Milestone handoff](docs/M1.md) · [Social sign-in](docs/social.md)
 
-1. Read the [architecture](docs/m0/01-architecture.md) and [entity constraints](docs/m0/02-data-model.md).
-2. Walk through [identity, inventory and payment failures](docs/m0/03-workflows.md).
-3. Compare the [worked example](docs/m0/04-contracts.md) with [OpenAPI](docs/m0/openapi.yaml), [examples](docs/m0/examples.json) and [acceptance scenarios](docs/m0/acceptance.feature).
-4. Check [live prerequisites and M1 handoff](docs/m0/05-readiness.md).
+## Start a sandbox
 
-The contract was checked with Swagger Parser and the message fixtures with Ajv and ajv-formats. The scenarios describe expected behaviour for future tests. No services, database migrations, real inventory or payment processing are included. The earlier prototype is a visual reference and may differ from the proposed rules.
+Use Node 24, pnpm 11.25.0, Docker and Docker Compose. Run these commands from the repository root. Generate the ignored local credentials once per database volume. Keep them private.
+
+```sh
+pnpm install --frozen-lockfile
+node infra/setup.mjs
+sh infra/build.sh
+docker compose up -d --wait --wait-timeout 120
+```
+
+Open [RowHop](http://127.0.0.1:4810). Pick an event, change party size and seat preference, save the draft and sign in using organiser@example.com. Read the code in the [local inbox](http://127.0.0.1:4811). All sandbox email stays in Mailpit. Anyone with local inbox access can see the codes. Keep every service bound to loopback.
+
+For a guest test, open a separate browser profile. The seed invites sara@example.com. Run the following locally to copy the private link on macOS. The invitation lasts seven days after first seeding.
+
+```sh
+source infra/local.sh
+printf '%s/join#%s' "$ORIGIN" "$INVITE_TOKEN" | pbcopy
+```
+
+Stop with `docker compose down`. Start again without regenerating credentials. On the original workstation, `/private/tmp/rh-compose` was used in place of `docker compose` because the CLI plugin was absent. That temporary executable may disappear after reboot.
+
+## Verify
+
+```sh
+pnpm generate
+git diff --exit-code packages/contracts
+pnpm lint && pnpm typecheck && pnpm test
+pnpm exec playwright-core install chromium
+source infra/local.sh
+node --import tsx tests/staging.ts
+node --import tsx tests/staff.ts
+node --import tsx tests/social.ts
+pnpm e2e
+```
+
+The integration suite requires the isolated sandbox. It uses a disposable operator, creates customer sessions and claims the seeded invitation. Never point it at a shared or live database. Set CHROME to an existing Chromium executable to skip browser installation.
+
+## Repository map
+
+| Path | Responsibility |
+| --- | --- |
+| apps/web | Farm.js React routes, customer screens and public event rendering |
+| apps/api | NestJS HTTP boundary, Better Auth, claim transactions and SSE |
+| apps/worker | Database heartbeat and expired verification cleanup |
+| packages/db | Postgres connections, Drizzle schema, migrations and fixtures |
+| packages/domain | Framework-independent membership and stream rules |
+| packages/contracts | Generated OpenAPI types and typed HTTP client |
+| infra | Image builds, sandbox setup and Caddy routing |
+| tests | Contract, domain, integration, accessibility and browser checks |
+
+Create additional packages when their first implementation lands. Keep application secrets out of the web image and generated client. Commit the OpenAPI source and generated types together.
