@@ -1,11 +1,11 @@
 import * as T from 'three'
-import rear from './rear.png'
-import angles from './angles.png'
+import rear from './rear.webp'
+import angles from './angles.webp'
 
 
-export function portraits(ready){
+export function portraits(ready,failed){
  const loader=new T.TextureLoader()
- const sheets=[rear,angles].map(url=>loader.load(url,ready))
+ const sheets=[rear,angles].map(url=>loader.load(url,ready,undefined,failed))
  return sheets.map(map=>{
   map.colorSpace=T.SRGBColorSpace
   return new T.MeshBasicMaterial({map,alphaTest:.49})

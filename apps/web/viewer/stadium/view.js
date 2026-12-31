@@ -28,6 +28,8 @@ function plan() {
   <p>Seat diagram · 3D unavailable</p>`
 }
 function fallback() {
+  if(world.dataset.fallback)return
+  if(document.querySelector('#motion').getAttribute('aria-label')==='Pause match')document.querySelector('#motion').click()
   world.dataset.fallback='plan'
   document.querySelector('nav').hidden=true
   pinned.hidden=label.hidden=true
@@ -51,10 +53,10 @@ window.addEventListener('message',event=>{
   update()
 })
 async function init(){
-  if(!window.WebGL2RenderingContext)return fallback()
+  if(navigator.connection?.saveData||!window.WebGL2RenderingContext)return fallback()
   try {
     const {stadium}=await import('./scene.js')
-    render=stadium(world)
+    render=stadium(world,fallback)
     world.querySelector("canvas").addEventListener("webglcontextlost",fallback)
     update()
   }catch{fallback()}

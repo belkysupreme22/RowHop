@@ -10,7 +10,7 @@ import {portraits,crowdMotion} from './spectators.js'
 import {athletes} from './athletes.js'
 import {playback} from '../playback.js'
 
-export function stadium(world){
+export function stadium(world,failed){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(64,1,.065,340)
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
 
@@ -53,7 +53,7 @@ export function stadium(world){
    world.dataset.loaded='true'
    document.querySelector('#loading')?.remove()
   }
- })
+ },failed)
  const stands=buildStands(scene,beam,block,sheets,action)
  const board=texture(1024,340,(g,w,h)=>{
   g.fillStyle='#121f2d';g.fillRect(0,0,w,h)
