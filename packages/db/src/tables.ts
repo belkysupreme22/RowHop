@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import {
   check,
+  foreignKey,
+  index,
   integer,
   jsonb,
   pgTable,
@@ -77,3 +79,103 @@ export const workers = pgTable("worker_heartbeat", {
   name: text().primaryKey(),
   seenAt: instant("seen_at"),
 });
+
+export const layouts = pgTable(
+  "cinema_layout",
+  {
+    id: uuid().primaryKey(),
+    venue: uuid().notNull(),
+    revision: integer().notNull(),
+    manifest: text().notNull(),
+  },
+  (t) => [unique().on(t.venue, t.revision)],
+);
+export const shows = pgTable(
+  "performance",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id),
+    layoutId: uuid("layout_id")
+      .notNull()
+      .references(() => layouts.id),
+    startsAt: instant("starts_at"),
+    salesClose: instant("sales_close"),
+    revision: integer().notNull().default(0),
+    terms: integer().notNull().default(1),
+    status: text().notNull().default("open"),
+  },
+  (t) => [
+    unique().on(t.layoutId, t.startsAt),
+    check("sales_window", sql`${t.salesClose}<=${t.startsAt}`),
+  ],
+);
+export const quotes = pgTable(
+  "quote",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    actor: text().notNull(),
+    key: uuid().notNull(),
+    performanceId: uuid("performance_id")
+      .notNull()
+      .references(() => shows.id),
+    lines: jsonb().notNull(),
+    terms: integer().notNull(),
+    expiresAt: instant("expires_at"),
+  },
+  (t) => [
+    unique().on(t.actor, t.key),
+    check("party", sql`jsonb_array_length(${t.lines}) between 1 and 6`),
+  ],
+);
+export const holds = pgTable(
+  "seat_hold",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    quoteId: uuid("quote_id")
+      .notNull()
+      .unique()
+      .references(() => quotes.id),
+    actor: text().notNull(),
+    key: uuid().notNull(),
+    performanceId: uuid("performance_id")
+      .notNull()
+      .references(() => shows.id),
+    expiresAt: instant("expires_at"),
+    state: text().notNull().default("active"),
+    releaseKey: uuid("release_key"),
+  },
+  (t) => [
+    unique().on(t.actor, t.key),
+    unique().on(t.actor, t.releaseKey),
+    unique().on(t.performanceId, t.id),
+    check("hold_state", sql`${t.state} in ('active','released','expired','consumed')`),
+    index("hold_deadline").on(t.expiresAt).where(sql`state='active'`),
+  ],
+);
+export const inventory = pgTable(
+  "performance_seat",
+  {
+    performanceId: uuid("performance_id")
+      .notNull()
+      .references(() => shows.id),
+    id: uuid().notNull(),
+    label: text().notNull(),
+    price: integer().notNull(),
+    status: text().notNull(),
+    holdId: uuid("hold_id"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.performanceId, t.id] }),
+    unique().on(t.performanceId, t.label),
+    foreignKey({
+      columns: [t.performanceId, t.holdId],
+      foreignColumns: [holds.performanceId, holds.id],
+    }),
+    check(
+      "valid_inventory",
+      sql`${t.price}>=0 and ${t.status} in ('available','held','sold','blocked') and (${t.status}='held')=(${t.holdId} is not null)`,
+    ),
+  ],
+);
