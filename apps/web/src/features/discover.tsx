@@ -124,11 +124,12 @@ export function Discover({ events }: { events: Event[] }) {
               <small>{cinema ? "1h 52m · Screen One" : "League fixture · Addis Arena"}</small>
               <h2>{current.title}</h2>
               <div className="tags">
-                {(cinema ? ["Sci-fi", "2D · English", "ETB 350"] : ["Football", "South stand"]).map(
-                  (tag) => (
-                    <span key={tag}>{tag}</span>
-                  ),
-                )}
+                {(cinema
+                  ? ["Sci-fi", "2D · English", "ETB 350"]
+                  : ["Football", "From ETB 450"]
+                ).map((tag) => (
+                  <span key={tag}>{tag}</span>
+                ))}
               </div>
               <p>{current.description}</p>
             </div>
@@ -136,11 +137,12 @@ export function Discover({ events }: { events: Event[] }) {
               <Link className="primary" href={`/events/${current.id}`}>
                 View event →
               </Link>
-              {cinema && (
-                <Link className="outline" href="/seats?preview=1">
-                  <Icon name="expand" /> Seat view
-                </Link>
-              )}
+              <Link
+                className="outline"
+                href={cinema ? "/seats?preview=1" : "/seats?event=football&preview=1"}
+              >
+                <Icon name="expand" /> Seat view
+              </Link>
             </div>
           </section>
         </article>

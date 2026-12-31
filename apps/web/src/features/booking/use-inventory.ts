@@ -2,7 +2,7 @@ import { client, type Model } from "@rowhop/contracts";
 import { useEffect, useState } from "react";
 
 const api = client();
-export function useInventory(performanceId: string, size: number) {
+export function useInventory(performanceId: string, size: number, sectionId?: string) {
   const [inventory, set] = useState<Model["Snapshot"]>();
   const [choices, suggest] = useState<Model["Option"][]>([]);
   const [stale, flag] = useState(false);
@@ -14,12 +14,12 @@ export function useInventory(performanceId: string, size: number) {
     let latest = 0;
     async function refresh() {
       const request = ++latest;
-      const params = { path: { performanceId } };
+      const params = { path: { performanceId }, query: { sectionId } };
       try {
         const [result, recommendations] = await Promise.all([
           api.GET("/performances/{performanceId}/inventory", { params, signal }),
           api.GET("/performances/{performanceId}/recommendations", {
-            params: { ...params, query: { partySize: size } },
+            params: { ...params, query: { partySize: size, sectionId } },
             signal,
           }),
         ]);
@@ -52,9 +52,13 @@ export function useInventory(performanceId: string, size: number) {
       clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };
-  }, [performanceId, size]);
+  }, [performanceId, size, sectionId]);
   return {
-    snapshot: inventory?.performanceId === performanceId ? inventory : undefined,
+    snapshot:
+      inventory?.performanceId === performanceId &&
+      (!sectionId || inventory.seats[0]?.sectionId === sectionId)
+        ? inventory
+        : undefined,
     choices,
     stale,
   };

@@ -1,8 +1,9 @@
 import { Link } from "@farm.js/core";
 import { client, type Model } from "@rowhop/contracts";
 import { useEffect, useState } from "react";
-import { day, money, time } from "../schedule";
+import { day, money, seatName, time } from "../schedule";
 export function Receipt({ hold, show }: { hold: Model["Hold"]; show?: Model["Show"] }) {
+  const football = hold.lines?.[0]?.label.includes("-");
   const [seconds, tick] = useState(
     Math.ceil((Date.parse(hold.expiresAt) - Date.parse(hold.serverTime)) / 1000),
   );
@@ -48,8 +49,8 @@ export function Receipt({ hold, show }: { hold: Model["Hold"]; show?: Model["Sho
   const active = state === "active" && seconds > 0;
   return (
     <section className="receipt">
-      <small>Screen One · 2D · English</small>
-      <h1>Umbra</h1>
+      <small>{football ? "Addis Arena" : "Screen One · 2D · English"}</small>
+      <h1>{football ? "Addis Derby" : "Umbra"}</h1>
       {show && (
         <p>
           {day(show)} · {time(show)}
@@ -64,7 +65,7 @@ export function Receipt({ hold, show }: { hold: Model["Hold"]; show?: Model["Sho
       </h3>
       {hold.lines?.map((s) => (
         <div className="row" key={s.seatId}>
-          Row {s.label[0]} · Seat {s.label.slice(1)} <b>{money(s.priceMinor)}</b>
+          {seatName(s.label)} <b>{money(s.priceMinor)}</b>
         </div>
       ))}
       <div className="row">
@@ -82,7 +83,7 @@ export function Receipt({ hold, show }: { hold: Model["Hold"]; show?: Model["Sho
           </button>
         </>
       ) : (
-        <a href="/seats" className="primary">
+        <a href={football ? "/seats?event=football" : "/seats"} className="primary">
           Choose seats again
         </a>
       )}

@@ -61,9 +61,13 @@ export function Details({ event, missing }: { event: Event | null; missing: bool
           <strong>Seat preference</strong>
           <Preference value={preference} change={setPreference} />
         </div>
-        {event.kind === "cinema" && (
+        {event.kind === "cinema" ? (
           <button type="button" className="primary" onClick={() => save("/seats")}>
             See times & seats
+          </button>
+        ) : (
+          <button type="button" className="primary" onClick={() => save("/seats?event=football")}>
+            Choose section &amp; seats
           </button>
         )}
         <button type="button" className="draft" onClick={() => save("/tickets")}>

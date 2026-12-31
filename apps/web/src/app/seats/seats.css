@@ -48,3 +48,14 @@ body:has(.booking) main{padding:12px 0}
 .sessions h2{margin:6px 0}.paybar{position:sticky;bottom:0;background:#161718;padding:13px 0 calc(13px + env(safe-area-inset-bottom));margin-top:6px}
 }
 .days button{white-space:nowrap;min-width:69px}.days{scroll-snap-type:x proximity}.days button{scroll-snap-align:start}
+.arena,.row-picker{display:grid;gap:4px;grid-template-columns:repeat(7,minmax(0,1fr))}
+.arena svg{grid-area:2/2/5/7;width:100%;height:100%;background:#244736;border-radius:6px;max-height:128px}
+.arena button,.row-picker button{padding:0;font-size:13px;min-height:35px;min-width:0;border-radius:7px;background:#303133}
+.arena button[aria-pressed=true],.row-picker button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
+.row-picker{grid-template-columns:repeat(9,minmax(0,1fr))}
+.row-picker button{background:transparent;border:1px solid #414244;border-radius:24px}
+.arena-seats{grid-template-columns:repeat(8,minmax(0,1fr));margin:0 4px 18px}
+.arena-seats button span{max-width:33px}
+.preview:has(iframe[src^="/stadium"]) h3{font-size:15px}
+.preview>.text{margin-bottom:12px}
+.paybar small{overflow-wrap:anywhere}

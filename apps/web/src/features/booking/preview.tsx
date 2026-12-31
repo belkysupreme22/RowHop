@@ -1,9 +1,20 @@
 import type { Model } from "@rowhop/contracts";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../controls";
-export function Preview({ seats, sold }: { seats: Model["Seat"][]; sold: string[] }) {
+import { seatName } from "../schedule";
+export function Preview({
+  seats,
+  sold,
+  pinned,
+  onPin,
+}: {
+  pinned: string;
+  onPin?: (label: string) => void;
+  seats: Model["Seat"][];
+  sold: string[];
+}) {
   const [choice, select] = useState(seats[Math.floor(seats.length / 2)]?.label);
-  const [reference, pin] = useState("");
+  const [reference, pin] = useState(pinned);
   const [expanded, expand] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
   const seat = seats.find((s) => s.label === choice)?.label ?? seats[0]?.label;
@@ -35,23 +46,23 @@ export function Preview({ seats, sold }: { seats: Model["Seat"][]; sold: string[
         </button>
       </div>
       <iframe
-        title="Screen One seat view"
+        title={onPin ? "Addis Arena seat view" : "Screen One seat view"}
         ref={frame}
-        src="/cinema/view.html"
+        src={onPin ? "/stadium/view.html" : "/cinema/view.html"}
         onLoad={update}
         className={linked ? "split" : ""}
       />
       <div className="bar">
-        <h3>
-          Row {seat[0]} · Seat {seat.slice(1)}
-        </h3>
-        {seats.length > 1 && (
+        <h3>{seatName(seat)}</h3>
+        {(seats.length > 1 || reference) && (
           <button
             className="text"
             type="button"
             onClick={() => {
-              if (reference) pin("");
-              else {
+              if (reference) {
+                pin("");
+                onPin?.("");
+              } else {
                 pin(seat);
                 select(seats.find((s) => s.label !== seat)?.label ?? seat);
               }
@@ -61,10 +72,18 @@ export function Preview({ seats, sold }: { seats: Model["Seat"][]; sold: string[
           </button>
         )}
       </div>
-      <p>
-        {Math.hypot(x, z).toFixed(1)} m from screen ·{" "}
-        {Math.round((Math.atan2(Math.abs(x), z) * 180) / Math.PI)}° off centre
-      </p>
+      {onPin ? (
+        !reference && (
+          <button type="button" className="text" onClick={() => onPin(seat)}>
+            Pin &amp; change section
+          </button>
+        )
+      ) : (
+        <p>
+          {Math.hypot(x, z).toFixed(1)} m from screen ·{" "}
+          {Math.round((Math.atan2(Math.abs(x), z) * 180) / Math.PI)}° off centre
+        </p>
+      )}
       <div className="pills">
         {seats.map((s) => (
           <button

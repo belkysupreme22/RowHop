@@ -22,7 +22,11 @@ export function HoldLinks() {
   return (
     <>
       {holds.map((h) => (
-        <Link className="heldlink" key={h.id} href={`/seats?hold=${h.id}`}>
+        <Link
+          className="heldlink"
+          key={h.id}
+          href={`/seats?${h.lines?.[0]?.label.includes("-") ? "event=football&" : ""}hold=${h.id}`}
+        >
           <Icon name="ticket" /> Resume hold · {h.seatIds.length}{" "}
           {h.seatIds.length === 1 ? "seat" : "seats"}
           <Icon name="next" />
