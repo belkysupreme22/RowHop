@@ -1,0 +1,15 @@
+{
+  "files": {
+    "includes": [
+      "apps/**/src/**/*.ts",
+      "apps/**/src/**/*.tsx",
+      "packages/**/src/**/*.ts",
+      "tests/**/*.ts",
+      "!**/node_modules",
+      "!**/schema.ts",
+      "!**/farm.d.ts"
+    ]
+  },
+  "javascript": { "parser": { "unsafeParameterDecoratorsEnabled": true } },
+  "formatter": { "indentStyle": "space", "lineWidth": 100 }
+}

@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "type": "module",
+  "name": "@rowhop/db",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "drizzle-orm": "latest",
+    "pg": "latest"
+  }
+}

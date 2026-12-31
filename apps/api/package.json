@@ -1,0 +1,18 @@
+{
+  "private": true,
+  "type": "module",
+  "name": "@rowhop/api",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@nestjs/core": "latest",
+    "@nestjs/common": "latest",
+    "@nestjs/platform-express": "latest",
+    "express": "latest",
+    "reflect-metadata": "latest",
+    "rxjs": "latest",
+    "better-auth": "latest",
+    "@rowhop/db": "workspace:*",
+    "@rowhop/domain": "workspace:*",
+    "@rowhop/contracts": "workspace:*"
+  }
+}

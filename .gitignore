@@ -1,0 +1,10 @@
+node_modules/
+.env*
+!.env.example
+.farm/
+dist/
+*.zip
+*.log
+.DS_Store
+*.tsbuildinfo
+apps/web/src/farm.d.ts

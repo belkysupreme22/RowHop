@@ -1,0 +1,17 @@
+{
+  "private": true,
+  "type": "module",
+  "name": "@rowhop/web",
+  "scripts": {
+    "build": "farm build",
+    "dev": "farm dev",
+    "start": "node .farm/.output/server/index.mjs"
+  },
+  "dependencies": {
+    "@rowhop/contracts": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@farm.js/cli": "0.2.20",
+    "@farm.js/core": "0.2.20"
+  }
+}

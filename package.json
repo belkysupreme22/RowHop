@@ -1,0 +1,38 @@
+{
+  "private": true,
+  "type": "module",
+  "name": "rowhop",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "generate": "openapi-typescript docs/m0/openapi.yaml -o packages/contracts/src/schema.ts",
+    "lint": "biome check .",
+    "typecheck": "tsc",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "build": "pnpm --filter @rowhop/web build",
+    "migrate": "node --import tsx packages/db/src/migrate.ts",
+    "seed": "node --import tsx packages/db/src/seed.ts",
+    "api": "node --import tsx apps/api/src/main.ts",
+    "worker": "node --import tsx apps/worker/src/main.ts",
+    "e2e": "node --import tsx tests/browser.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "latest",
+    "@types/node": "latest",
+    "@types/pg": "latest",
+    "@types/express": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "openapi-typescript": "latest",
+    "tsx": "latest",
+    "ajv": "latest",
+    "ajv-formats": "latest",
+    "@apidevtools/swagger-parser": "latest",
+    "playwright-core": "latest",
+    "drizzle-kit": "latest",
+    "@axe-core/playwright": "latest",
+    "typescript": "~5.9.3"
+  }
+}

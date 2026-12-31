@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "type": "module",
+  "name": "@rowhop/worker",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@rowhop/db": "workspace:*"
+  }
+}

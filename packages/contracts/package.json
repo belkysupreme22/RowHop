@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "type": "module",
+  "name": "@rowhop/contracts",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "openapi-fetch": "latest"
+  }
+}
