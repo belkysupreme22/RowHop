@@ -23,3 +23,4 @@ export async function transaction<T>(work: (db: import("pg").PoolClient) => Prom
     db.release();
   }
 }
+export { expireLocked, lockShow, publishChange, sweep } from "./availability";

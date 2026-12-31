@@ -1,3 +1,4 @@
+import { Cinema } from "./cinema";
 import "reflect-metadata";
 import { randomUUID } from "node:crypto";
 import { HttpException, Module } from "@nestjs/common";
@@ -8,7 +9,7 @@ import { customers, providers, staff } from "./auth";
 import { Routes } from "./routes";
 import { Streams } from "./streams";
 
-@Module({ controllers: [Routes, Streams] })
+@Module({ controllers: [Routes, Streams, Cinema] })
 class Api {}
 const app = await NestFactory.create(Api, { bodyParser: false });
 const customerHandler = toNodeHandler(customers);
@@ -46,14 +47,18 @@ app.useGlobalFilters({
   catch(error, host) {
     const response = host.switchToHttp().getResponse<Response>();
     const status = error instanceof HttpException ? error.getStatus() : 500;
+    const detail = error instanceof HttpException ? error.getResponse() : null;
     const requestId = response.get("X-Request-Id");
     if (status >= 500) console.error(JSON.stringify({ requestId, status }));
     response.status(status).json({
       requestId,
+      ...(typeof detail === "object" && detail && "conflicts" in detail ? detail : {}),
       code:
-        error instanceof HttpException && error.message === "KEY_REUSED"
-          ? "KEY_REUSED"
-          : `HTTP_${status}`,
+        detail && typeof detail === "object" && "conflicts" in detail
+          ? "SEAT_CONFLICT"
+          : error instanceof HttpException && error.message === "KEY_REUSED"
+            ? "KEY_REUSED"
+            : `HTTP_${status}`,
       message: status === 403 ? "Access denied" : "Request could not be completed",
       retryable: status >= 500,
     });

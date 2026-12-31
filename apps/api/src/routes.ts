@@ -18,7 +18,7 @@ import type { Request } from "express";
 import { customers, origin, staff } from "./auth";
 import { claim } from "./invitations";
 
-async function user(req: Request) {
+export async function user(req: Request) {
   const identity = await customers.api.getSession({ headers: fromNodeHeaders(req.headers) });
   if (!identity?.user.emailVerified) throw new UnauthorizedException();
   return identity.user;
