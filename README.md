@@ -1,8 +1,8 @@
 # RowHop
 
-Responsive cinema and football booking for Addis Ababa. M2 supports cinema discovery, an interactive auditorium, customer sign-in and temporary holds in a local sandbox. Football is a discovery preview. No real seats, money or tickets change hands.
+Responsive cinema and football booking for Addis Ababa. M3 supports cinema and football discovery, seat selection, interactive 3D comparison, customer sign-in and temporary holds in a local sandbox. No real seats, money or tickets change hands.
 
-[Architecture](docs/m0/01-architecture.md) · [Data model](docs/m0/02-data-model.md) · [Target API](docs/m0/openapi.yaml) · [M1 foundation](docs/M1.md) · [M2 cinema](docs/M2.md) · [Social sign-in](docs/social.md)
+[Architecture](docs/m0/01-architecture.md) · [Data model](docs/m0/02-data-model.md) · [Target API](docs/m0/openapi.yaml) · [M1 foundation](docs/M1.md) · [M2 cinema](docs/M2.md) · [M3 stadium](docs/M3.md) · [Social sign-in](docs/social.md)
 
 ## Start a sandbox
 
@@ -15,7 +15,7 @@ sh infra/build.sh
 docker compose up -d --wait --wait-timeout 120
 ```
 
-Open [RowHop](http://127.0.0.1:4810). Pick an event, change party size and seat preference, save the draft and sign in using organiser@example.com. For the cinema journey, choose Umbra, set three tickets, select a screening, preview F8, compare and continue. Read the code in the [local inbox](http://127.0.0.1:4811). All sandbox email stays in Mailpit. Anyone with local inbox access can see the codes. Keep every service bound to loopback.
+Open [RowHop](http://127.0.0.1:4810). Pick an event, change party size and seat preference, save the draft and sign in using organiser@example.com. For the cinema journey, choose Umbra, set three tickets, select a screening, preview F8, compare and continue. For football, choose Addis Derby, set three tickets and preview section 213. Pin a view, change tier and preview again to compare. Read the code in the [local inbox](http://127.0.0.1:4811). All sandbox email stays in Mailpit. Anyone with local inbox access can see the codes. Keep every service bound to loopback.
 
 For a guest test, open a separate browser profile. The seed invites sara@example.com. Run the following locally to copy the private link on macOS. The invitation lasts seven days after first seeding.
 
@@ -36,10 +36,12 @@ pnpm exec playwright-core install chromium
 source infra/local.sh
 node --import tsx tests/staging.ts
 node --import tsx tests/cinema.ts
+node --import tsx tests/cinema.ts --stadium
 node --import tsx tests/staff.ts
 node --import tsx tests/social.ts
 pnpm e2e
 node --import tsx tests/seat-flow.ts
+node --import tsx tests/football.ts
 node --import tsx tests/posters.ts
 ```
 
