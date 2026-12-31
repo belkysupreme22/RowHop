@@ -26,6 +26,7 @@ export function Booking() {
   const [busy, working] = useState(false);
   const [quote, price] = useState<Model["Quote"]>();
   const key = useRef("");
+  const [browseRow, browse] = useState("");
   const [section, setSection] = useState<string>();
   const [pinned, pin] = useState("");
   const stadium = show?.eventId === derbyId;
@@ -98,6 +99,7 @@ export function Booking() {
   const valid = seats.length === party && seats.every((s) => s.status === "available");
   function reset(next: Show, size: number) {
     if (busy) return;
+    browse("");
     choose(next);
     count(size);
     select(null);
@@ -253,11 +255,13 @@ export function Booking() {
           {mapping ? (
             stadium ? (
               <StadiumMap
-                key={`${section}-${party}-${ids === null}`}
+                browsing={browseRow}
+                browse={browse}
                 snapshot={snapshot}
                 selected={selected}
                 pick={pick}
                 change={(id) => {
+                  browse("");
                   setSection(id);
                   select(null);
                   notice("");
@@ -312,7 +316,14 @@ export function Booking() {
                 <span>
                   {seats.length} of {party} selected
                 </span>
-                <button type="button" className="text" onClick={() => select(null)}>
+                <button
+                  type="button"
+                  className="text"
+                  onClick={() => {
+                    browse("");
+                    select(null);
+                  }}
+                >
                   Best available
                 </button>
               </div>

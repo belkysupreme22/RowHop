@@ -1,5 +1,5 @@
 import type { Model } from "@rowhop/contracts";
-import { useState } from "react";
+
 import { money, seatName } from "../schedule";
 
 function slot(section: number) {
@@ -11,11 +11,15 @@ function slot(section: number) {
 }
 
 export function StadiumMap({
+  browsing,
+  browse,
   snapshot,
   selected,
   pick,
   change,
 }: {
+  browsing: string;
+  browse: (row: string) => void;
   snapshot: Model["Snapshot"];
   selected: string[];
   pick: (id: string) => void;
@@ -24,10 +28,12 @@ export function StadiumMap({
   const { sections, seats } = snapshot;
   const current = sections.find((s) => s.id === seats[0]?.sectionId);
   const recommended = seats.find((s) => selected.includes(s.id))?.label.split("-")[1];
-  const [browsing, browse] = useState("");
+
   const row = browsing || recommended || "9";
   if (!current) return <p>Section unavailable</p>;
   const tier = current.label[0];
+  const tierSections = sections.filter((s) => s.label[0] === tier);
+  const lowest = Math.min(...tierSections.map((s) => s.fromMinor));
   const rows = [...new Set(seats.map((s) => s.label.split("-")[1]))];
   return (
     <>
@@ -59,24 +65,27 @@ export function StadiumMap({
           <circle cx="100" cy="50" r="15" />
           <path d="M100 3v94M3 22h28v56H3M197 22h-28v56h28M3 37h10v26H3M197 37h-10v26h10" />
         </svg>
-        {sections
-          .filter((s) => s.label[0] === tier)
-          .map((s) => {
-            const [gridColumn, gridRow] = slot(Number(s.label));
-            return (
-              <button
-                type="button"
-                key={s.id}
-                style={{ gridColumn, gridRow }}
-                aria-label={`Section ${s.label} · ${s.available} open · ${money(s.fromMinor)}`}
-                aria-pressed={s.id === current.id}
-                disabled={!s.available}
-                onClick={() => change(s.id)}
-              >
-                {s.label}
-              </button>
-            );
-          })}
+        {tierSections.map((s) => {
+          const [gridColumn, gridRow] = slot(Number(s.label));
+          return (
+            <button
+              type="button"
+              key={s.id}
+              style={{ gridColumn, gridRow }}
+              data-value={s.fromMinor === lowest}
+              aria-label={`Section ${s.label} · ${s.available} open · ${money(s.fromMinor)}`}
+              aria-pressed={s.id === current.id}
+              disabled={!s.available}
+              onClick={() => change(s.id)}
+            >
+              {s.label}
+            </button>
+          );
+        })}
+      </div>
+      <div className="rates">
+        <span>From {money(lowest)}</span>
+        <span>{money(Math.max(...tierSections.map((s) => s.fromMinor)))}</span>
       </div>
       <div className="bar">
         <h2>Section {current.label}</h2>
