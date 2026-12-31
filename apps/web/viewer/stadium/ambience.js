@@ -40,6 +40,9 @@ export function ambience(){
     gain=ctx.createGain()
     gain.connect(ctx.destination)
     clips=await Promise.all([stands,save].map(async url=>{
+     const response=await fetch(url)
+     if(!response.ok)throw Error('Missing stadium audio')
+     return ctx.decodeAudioData(await response.arrayBuffer())
     }))
     // Ease the loop boundary to avoid a click on repeat.
     const samples=clips[0].getChannelData(0)
