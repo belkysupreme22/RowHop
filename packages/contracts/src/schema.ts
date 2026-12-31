@@ -939,6 +939,14 @@ export interface components {
         };
         Hold: {
             /** Format: uuid */
+            performanceId?: string;
+            lines?: {
+                /** Format: uuid */
+                seatId: string;
+                label: string;
+                priceMinor: number;
+            }[];
+            /** Format: uuid */
             id: string;
             /** Format: uuid */
             quoteId: string;

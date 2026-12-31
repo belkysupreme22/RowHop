@@ -28,7 +28,7 @@ function quoteView(q: {
     totalMinor: q.lines.reduce((sum, l) => sum + l.priceMinor, 0),
   };
 }
-const holdsSql = `select h.id,h.quote_id as "quoteId",h.expires_at as "expiresAt",clock_timestamp() as "serverTime",
+const holdsSql = `select h.id,h.performance_id as "performanceId",q.lines,h.quote_id as "quoteId",h.expires_at as "expiresAt",clock_timestamp() as "serverTime",
 case when h.state='active' and h.expires_at<=clock_timestamp() then 'expired' else h.state end as state,
 jsonb_path_query_array(q.lines,'$[*].seatId') as "seatIds"
 from seat_hold h join quote q on h.quote_id=q.id where h.actor=$1`;

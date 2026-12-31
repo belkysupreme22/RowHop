@@ -2725,6 +2725,18 @@ components:
       type: object
       additionalProperties: false
       properties:
+        performanceId:
+          type: string
+          format: uuid
+        lines:
+          type: array
+          items:
+            type: object
+            required: [seatId, label, priceMinor]
+            properties:
+              seatId: {type: string, format: uuid}
+              label: {type: string}
+              priceMinor: {type: integer, minimum: 0}
         id:
           type: string
           format: uuid
