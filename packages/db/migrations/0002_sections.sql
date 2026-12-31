@@ -1,0 +1,2 @@
+ALTER TABLE "performance_seat" ADD COLUMN "section_id" uuid DEFAULT '10000000-0000-4000-8000-000000000032' NOT NULL;--> statement-breakpoint
+CREATE INDEX "section_inventory" ON "performance_seat" USING btree ("performance_id","section_id","id");

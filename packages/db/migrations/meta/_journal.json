@@ -15,6 +15,13 @@
       "when": 1798722213356,
       "tag": "0001_cinema",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798723345855,
+      "tag": "0002_sections",
+      "breakpoints": true
     }
   ]
 }

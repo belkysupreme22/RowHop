@@ -157,6 +157,7 @@ export const holds = pgTable(
 export const inventory = pgTable(
   "performance_seat",
   {
+    sectionId: uuid("section_id").notNull().default("10000000-0000-4000-8000-000000000032"),
     performanceId: uuid("performance_id")
       .notNull()
       .references(() => shows.id),
@@ -167,6 +168,7 @@ export const inventory = pgTable(
     holdId: uuid("hold_id"),
   },
   (t) => [
+    index("section_inventory").on(t.performanceId, t.sectionId, t.id),
     primaryKey({ columns: [t.performanceId, t.id] }),
     unique().on(t.performanceId, t.label),
     foreignKey({
