@@ -32,15 +32,9 @@ try {
   await page.goto("/");
   await page.locator(".times a").first().waitFor();
   await shot("home");
-  const cdp = await page.context().newCDPSession(page);
-  for (const x of [280, 230, 160, 80])
-    await cdp.send("Input.dispatchTouchEvent", {
-      type: x === 280 ? "touchStart" : "touchMove",
-      touchPoints: [{ x, y: 310 }],
-    });
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await page.getByRole("button", { name: /football/i }).tap();
   await page.getByRole("heading", { name: "Addis Derby" }).waitFor();
-  await press("Previous poster");
+  await page.getByRole("button", { name: /cinema/i }).tap();
   await page.getByText("View event →").click();
   await press("Add ticket");
   await press("Add ticket");

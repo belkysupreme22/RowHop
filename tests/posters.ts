@@ -16,10 +16,12 @@ try {
   await page.locator(".leaving").waitFor();
   if (process.env.CAPTURE) await page.screenshot({ path: `${process.env.CAPTURE}/deal.png` });
   assert.equal(await title.innerText(), "Addis Derby");
-  await page.getByLabel("Pause posters").tap();
+  assert.equal(await page.locator(".decknav,.autoplay,.dot").count(), 0);
+  await page.keyboard.press("Tab");
+  await page.locator(".fav").focus();
   await page.waitForTimeout(6300);
   assert.equal(await title.innerText(), "Addis Derby");
-  await page.getByLabel("Play posters").tap();
+  await page.locator(".fav").blur();
   await page.getByRole("heading", { name: "Umbra" }).waitFor();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.locator(".autoplay").waitFor({ state: "hidden" });
@@ -43,7 +45,9 @@ try {
         });
     }
   }
-  console.log("Automatic deal, pause, resume, reduced motion and responsive layouts passed");
+  console.log(
+    "Automatic deal, keyboard pause, resume, reduced motion and responsive layouts passed",
+  );
 } finally {
   await browser.close();
 }
