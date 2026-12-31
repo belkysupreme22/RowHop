@@ -1,0 +1,3218 @@
+openapi: 3.0.3
+info:
+  title: RowHop API
+  version: 0.1.0
+  description: M0 design contract. Cookie sessions from Better Auth at /api/auth. Staff requires staff MFA and venue
+    grant. All writes require origin checks except authenticated provider delivery. All amounts are ETB minor units. SSE
+    data conforms to Delta.
+servers:
+  - url: /api/v1
+paths:
+  /events:
+    get:
+      operationId: events
+      summary: Discover events
+      tags:
+        - Public
+      security: []
+      parameters:
+        - name: q
+          schema:
+            type: string
+          in: query
+          required: false
+        - name: kind
+          schema:
+            type: string
+            enum:
+              - football
+              - cinema
+          in: query
+          required: false
+        - name: cursor
+          schema:
+            type: string
+          in: query
+          required: false
+        - name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+          in: query
+          required: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Event"
+                  nextCursor:
+                    type: string
+                required:
+                  - items
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+  /events/{eventId}:
+    get:
+      operationId: event
+      summary: Read an event
+      tags:
+        - Public
+      security: []
+      parameters:
+        - in: path
+          required: true
+          name: eventId
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+  /events/{eventId}/performances:
+    get:
+      operationId: shows
+      summary: List performances
+      tags:
+        - Public
+      security: []
+      parameters:
+        - in: path
+          required: true
+          name: eventId
+          schema:
+            type: string
+            format: uuid
+        - name: day
+          schema:
+            type: string
+            format: date
+          in: query
+          required: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Show"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+  /performances/{performanceId}/inventory:
+    get:
+      operationId: inventory
+      summary: Read section counts and scoped seats at one revision
+      tags:
+        - Public
+      security: []
+      parameters:
+        - in: path
+          required: true
+          name: performanceId
+          schema:
+            type: string
+            format: uuid
+        - name: sectionId
+          schema:
+            type: string
+            format: uuid
+          in: query
+          required: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Snapshot"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+  /performances/{performanceId}/recommendations:
+    get:
+      operationId: recommend
+      summary: Find adjacent options without reserving
+      tags:
+        - Public
+      security: []
+      parameters:
+        - in: path
+          required: true
+          name: performanceId
+          schema:
+            type: string
+            format: uuid
+        - name: partySize
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 6
+          in: query
+          required: true
+        - name: sectionId
+          schema:
+            type: string
+            format: uuid
+          in: query
+          required: false
+        - name: accessible
+          schema:
+            type: boolean
+          in: query
+          required: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Option"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+  /performances/{performanceId}/stream:
+    get:
+      operationId: streamInventory
+      summary: Stream inventory changes
+      tags:
+        - Public
+      security: []
+      parameters:
+        - in: path
+          required: true
+          name: performanceId
+          schema:
+            type: string
+            format: uuid
+        - name: sectionId
+          schema:
+            type: string
+            format: uuid
+          in: query
+          required: false
+        - name: after
+          schema:
+            type: integer
+            minimum: 0
+          in: query
+          required: false
+        - in: header
+          name: Last-Event-ID
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              example: |+
+                id: 42
+                event: changed
+                data: {"stream":"inventory","resourceId":"10000000-0000-4000-8000-000000000001","revision":42,"kind":"changed","occurredAt":"2027-01-03T13:00:00Z","changes":[{"seatId":"20000000-0000-4000-8000-000000000008","status":"held"}]}
+
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+      x-event-schema:
+        $ref: "#/components/schemas/Delta"
+  /me:
+    get:
+      operationId: me
+      summary: Read verified profile and roles
+      tags:
+        - Customer
+      security:
+        - session: []
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+    patch:
+      operationId: editProfile
+      summary: Set display name
+      tags:
+        - Customer
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                displayName:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+              required:
+                - displayName
+  /me/saved:
+    get:
+      operationId: saved
+      summary: List saved events
+      tags:
+        - Customer
+      security:
+        - session: []
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Event"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+  /me/saved/{eventId}:
+    put:
+      operationId: saveEvent
+      summary: Set saved status
+      tags:
+        - Customer
+      security:
+        - session: []
+      parameters:
+        - in: path
+          required: true
+          name: eventId
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  saved:
+                    type: boolean
+                required:
+                  - saved
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                saved:
+                  type: boolean
+              required:
+                - saved
+  /me/plans:
+    get:
+      operationId: myPlans
+      summary: Resume owned and claimed plans
+      tags:
+        - Customer
+      security:
+        - session: []
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Plan"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+  /plans:
+    post:
+      operationId: createPlan
+      summary: Create plan with distinct seats and invitees
+      tags:
+        - Organiser
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Plan"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePlan"
+  /plans/{planId}:
+    get:
+      operationId: readPlan
+      summary: Read authorised plan projection
+      tags:
+        - Member
+      security:
+        - session: []
+      parameters:
+        - in: path
+          required: true
+          name: planId
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Plan"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+  /plans/{planId}/link:
+    post:
+      operationId: issueLink
+      summary: Issue or rotate the shared URL
+      tags:
+        - Organiser
+      security:
+        - session: []
+      parameters:
+        - in: path
+          required: true
+          name: planId
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invite"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "412":
+          $ref: "#/components/responses/E412"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                rotate:
+                  type: boolean
+              required:
+                - rotate
+  /invitations/preview:
+    post:
+      operationId: previewInvite
+      summary: Exchange a secret for a limited preview
+      tags:
+        - Public
+      security: []
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preview"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Link"
+  /invitations/claim:
+    post:
+      operationId: claimInvite
+      summary: Claim only the matching verified membership
+      tags:
+        - Customer
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Claim"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Link"
+  /plans/{planId}/vote:
+    patch:
+      operationId: vote
+      summary: Update own vote while planning
+      tags:
+        - Member
+      security:
+        - session: []
+      parameters:
+        - in: path
+          required: true
+          name: planId
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Plan"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "412":
+          $ref: "#/components/responses/E412"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Vote"
+  /plans/{planId}/members/{memberId}:
+    patch:
+      operationId: changeMember
+      summary: Resolve or change one assignment
+      tags:
+        - Organiser
+      security:
+        - session: []
+      parameters:
+        - in: path
+          required: true
+          name: planId
+          schema:
+            type: string
+            format: uuid
+        - in: path
+          required: true
+          name: memberId
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Plan"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "412":
+          $ref: "#/components/responses/E412"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Change"
+  /plans/{planId}/cancel:
+    post:
+      operationId: cancelPlan
+      summary: Cancel an unpaid plan
+      tags:
+        - Organiser
+      security:
+        - session: []
+      parameters:
+        - in: path
+          required: true
+          name: planId
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Plan"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "412":
+          $ref: "#/components/responses/E412"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+  /plans/{planId}/stream:
+    get:
+      operationId: streamPlan
+      summary: Stream plan invalidations
+      tags:
+        - Member
+      security:
+        - session: []
+      parameters:
+        - in: path
+          required: true
+          name: planId
+          schema:
+            type: string
+            format: uuid
+        - name: after
+          schema:
+            type: integer
+            minimum: 0
+          in: query
+          required: false
+        - in: header
+          name: Last-Event-ID
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              example: |+
+                id: 42
+                event: changed
+                data: {"stream":"inventory","resourceId":"10000000-0000-4000-8000-000000000001","revision":42,"kind":"changed","occurredAt":"2027-01-03T13:00:00Z","changes":[{"seatId":"20000000-0000-4000-8000-000000000008","status":"held"}]}
+
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+      x-event-schema:
+        $ref: "#/components/schemas/Delta"
+  /quotes:
+    post:
+      operationId: quote
+      summary: Validate selections and freeze price for up to 60 seconds
+      tags:
+        - Organiser
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quote"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteRequest"
+  /holds:
+    post:
+      operationId: hold
+      summary: Reserve every quoted seat or none
+      tags:
+        - Organiser
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Hold"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                quoteId:
+                  type: string
+                  format: uuid
+              required:
+                - quoteId
+  /me/holds:
+    get:
+      operationId: myHolds
+      summary: Recover unexpired holds before and after order creation
+      tags:
+        - Customer
+      security:
+        - session: []
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Hold"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+  /holds/{holdId}:
+    get:
+      operationId: readHold
+      summary: Recover deadline using server time
+      tags:
+        - Organiser
+      security:
+        - session: []
+      parameters:
+        - in: path
+          required: true
+          name: holdId
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Hold"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+    delete:
+      operationId: releaseHold
+      summary: Release only seats still owned by hold
+      tags:
+        - Organiser
+      security:
+        - session: []
+      parameters:
+        - in: path
+          required: true
+          name: holdId
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "204":
+          description: Success
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+  /orders:
+    post:
+      operationId: order
+      summary: Accept the quoted terms and create order
+      tags:
+        - Organiser
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                holdId:
+                  type: string
+                  format: uuid
+                acceptedTermsRevision:
+                  type: integer
+                  minimum: 1
+              required:
+                - holdId
+                - acceptedTermsRevision
+  /orders/{orderId}:
+    get:
+      operationId: readOrder
+      summary: Read order and payment outcome
+      tags:
+        - Organiser
+      security:
+        - session: []
+      parameters:
+        - in: path
+          required: true
+          name: orderId
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+  /me/orders:
+    get:
+      operationId: orders
+      summary: Resume orders and payment holds
+      tags:
+        - Customer
+      security:
+        - session: []
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+  /orders/{orderId}/stream:
+    get:
+      operationId: streamOrder
+      summary: Stream order invalidations
+      tags:
+        - Organiser
+      security:
+        - session: []
+      parameters:
+        - in: path
+          required: true
+          name: orderId
+          schema:
+            type: string
+            format: uuid
+        - name: after
+          schema:
+            type: integer
+            minimum: 0
+          in: query
+          required: false
+        - in: header
+          name: Last-Event-ID
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              example: |+
+                id: 42
+                event: changed
+                data: {"stream":"inventory","resourceId":"10000000-0000-4000-8000-000000000001","revision":42,"kind":"changed","occurredAt":"2027-01-03T13:00:00Z","changes":[{"seatId":"20000000-0000-4000-8000-000000000008","status":"held"}]}
+
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+      x-event-schema:
+        $ref: "#/components/schemas/Delta"
+  /orders/{orderId}/attempts:
+    post:
+      operationId: beginPayment
+      summary: Begin or reconcile hosted checkout
+      tags:
+        - Organiser
+      security:
+        - session: []
+      parameters:
+        - in: path
+          required: true
+          name: orderId
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "202":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Attempt"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                provider:
+                  type: string
+                  enum:
+                    - chapa
+              required:
+                - provider
+  /orders/{orderId}/attempts/{attemptId}:
+    get:
+      operationId: readAttempt
+      summary: Check attempt status before retry
+      tags:
+        - Organiser
+      security:
+        - session: []
+      parameters:
+        - in: path
+          required: true
+          name: orderId
+          schema:
+            type: string
+            format: uuid
+        - in: path
+          required: true
+          name: attemptId
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Attempt"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+  /webhooks/chapa:
+    post:
+      operationId: chapaWebhook
+      summary: Authenticate and persist provider envelope before acknowledgement
+      tags:
+        - Provider
+      security:
+        - providerSignature: []
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  received:
+                    type: boolean
+                required:
+                  - received
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+  /orders/{orderId}/cancellations:
+    post:
+      operationId: requestCancellation
+      summary: Request whole-order cancellation under saved terms
+      tags:
+        - Organiser
+      security:
+        - session: []
+      parameters:
+        - in: path
+          required: true
+          name: orderId
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "202":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Refund"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+              required:
+                - reason
+  /me/tickets:
+    get:
+      operationId: tickets
+      summary: List authorised tickets including revoked and used
+      tags:
+        - Customer
+      security:
+        - session: []
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Ticket"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+  /tickets/{ticketId}:
+    get:
+      operationId: ticket
+      summary: Read own ticket
+      tags:
+        - Customer
+      security:
+        - session: []
+      parameters:
+        - in: path
+          required: true
+          name: ticketId
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+  /tickets/{ticketId}/credential:
+    get:
+      operationId: credential
+      summary: Get valid admission credential with no-store
+      tags:
+        - Customer
+      security:
+        - session: []
+      parameters:
+        - in: path
+          required: true
+          name: ticketId
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  credential:
+                    type: string
+                    minLength: 24
+                    maxLength: 512
+                required:
+                  - credential
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+  /gate/scans:
+    post:
+      operationId: scan
+      summary: Atomically consume a valid admission
+      tags:
+        - Scanner
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanResult"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Scan"
+  /ops/venues/{venueId}/layouts:
+    post:
+      operationId: importLayout
+      summary: Validate pre-uploaded venue manifest
+      tags:
+        - Venue staff
+      security:
+        - session: []
+      parameters:
+        - in: path
+          required: true
+          name: venueId
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Layout"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                assetKey:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+              required:
+                - assetKey
+  /ops/layouts/{layoutId}/approve:
+    post:
+      operationId: approveLayout
+      summary: Record survey sign-off
+      tags:
+        - Venue staff
+      security:
+        - session: []
+      parameters:
+        - in: path
+          required: true
+          name: layoutId
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Layout"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                evidenceKey:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+              required:
+                - evidenceKey
+  /ops/events:
+    post:
+      operationId: newEvent
+      summary: Create event
+      tags:
+        - Venue staff
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                kind:
+                  type: string
+                  enum:
+                    - cinema
+                    - football
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                description:
+                  type: string
+                posterKey:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+              required:
+                - kind
+                - title
+                - description
+                - posterKey
+  /ops/performances:
+    post:
+      operationId: newShow
+      summary: Create performance with price tiers
+      tags:
+        - Venue staff
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Show"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShowInput"
+  /ops/performances/{performanceId}:
+    patch:
+      operationId: sales
+      summary: Publish, pause, postpone or close sales
+      tags:
+        - Venue staff
+      security:
+        - session: []
+      parameters:
+        - in: path
+          required: true
+          name: performanceId
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Show"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - open
+                    - paused
+                    - postponed
+                    - closed
+                    - cancelled
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+              required:
+                - status
+                - reason
+  /ops/performances/{performanceId}/blocks:
+    post:
+      operationId: blockSeats
+      summary: Block or unblock eligible seats
+      tags:
+        - Venue staff
+      security:
+        - session: []
+      parameters:
+        - in: path
+          required: true
+          name: performanceId
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  revision:
+                    type: integer
+                    minimum: 1
+                required:
+                  - revision
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                seatIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                  minItems: 1
+                  maxItems: 200
+                  uniqueItems: true
+                blocked:
+                  type: boolean
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+              required:
+                - seatIds
+                - blocked
+                - reason
+  /ops/refunds:
+    get:
+      operationId: pendingRefunds
+      summary: Review scoped requests
+      tags:
+        - Refund approver
+      security:
+        - session: []
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Refund"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+  /ops/refunds/{refundId}/decision:
+    post:
+      operationId: decideRefund
+      summary: Approve or deny with audit reason
+      tags:
+        - Refund approver
+      security:
+        - session: []
+      parameters:
+        - in: path
+          required: true
+          name: refundId
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "202":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Refund"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "410":
+          $ref: "#/components/responses/E410"
+        "422":
+          $ref: "#/components/responses/E422"
+        "429":
+          $ref: "#/components/responses/E429"
+        "503":
+          $ref: "#/components/responses/E503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                decision:
+                  type: string
+                  enum:
+                    - approve
+                    - deny
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+              required:
+                - decision
+                - reason
+components:
+  schemas:
+    Problem:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        requestId:
+          type: string
+          format: uuid
+        retryable:
+          type: boolean
+        conflicts:
+          type: array
+          items:
+            type: string
+            format: uuid
+        currentVersion:
+          type: integer
+          minimum: 1
+        refreshPath:
+          type: string
+      required:
+        - code
+        - message
+        - requestId
+        - retryable
+    Event:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        kind:
+          type: string
+          enum:
+            - cinema
+            - football
+        poster:
+          type: string
+          format: uri
+        description:
+          type: string
+      required:
+        - id
+        - title
+        - kind
+        - poster
+        - description
+    Show:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        venueId:
+          type: string
+          format: uuid
+        venueName:
+          type: string
+        layoutId:
+          type: string
+          format: uuid
+        startsAt:
+          type: string
+          format: date-time
+        salesClose:
+          type: string
+          format: date-time
+        fromMinor:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: ETB minor units
+        status:
+          type: string
+          enum:
+            - draft
+            - open
+            - paused
+            - closed
+            - postponed
+            - cancelled
+      required:
+        - id
+        - eventId
+        - venueId
+        - venueName
+        - layoutId
+        - startsAt
+        - salesClose
+        - fromMinor
+        - status
+    Section:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        available:
+          type: integer
+          minimum: 0
+        fromMinor:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: ETB minor units
+      required:
+        - id
+        - label
+        - available
+        - fromMinor
+    Seat:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        sectionId:
+          type: string
+          format: uuid
+        label:
+          type: string
+        status:
+          type: string
+          enum:
+            - available
+            - held
+            - sold
+            - blocked
+        priceMinor:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: ETB minor units
+      required:
+        - id
+        - sectionId
+        - label
+        - status
+        - priceMinor
+    Snapshot:
+      type: object
+      additionalProperties: false
+      properties:
+        performanceId:
+          type: string
+          format: uuid
+        layoutId:
+          type: string
+          format: uuid
+        manifestUrl:
+          type: string
+          format: uri
+        serverTime:
+          type: string
+          format: date-time
+        revision:
+          type: integer
+          minimum: 0
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/Section"
+        seats:
+          type: array
+          items:
+            $ref: "#/components/schemas/Seat"
+      required:
+        - performanceId
+        - layoutId
+        - manifestUrl
+        - serverTime
+        - revision
+        - sections
+        - seats
+    Option:
+      type: object
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          enum:
+            - central
+            - aisle
+            - closer
+            - value
+        seatIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 1
+          maxItems: 6
+          uniqueItems: true
+        currency:
+          type: string
+          enum:
+            - ETB
+        totalMinor:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: ETB minor units
+        feeMinor:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: ETB minor units
+      required:
+        - reason
+        - seatIds
+        - currency
+        - totalMinor
+        - feeMinor
+    Member:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 60
+        seatId:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum:
+            - organiser
+            - friend
+            - extra
+        vote:
+          type: string
+          enum:
+            - waiting
+            - going
+            - declined
+        claim:
+          type: string
+          enum:
+            - pending
+            - claimed
+            - revoked
+      required:
+        - id
+        - displayName
+        - seatId
+        - role
+        - vote
+        - claim
+    Plan:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        performanceId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+        revision:
+          type: integer
+          minimum: 0
+        state:
+          type: string
+          enum:
+            - planning
+            - held
+            - paid
+            - expired
+            - cancelled
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/Member"
+          minItems: 1
+          maxItems: 6
+          uniqueItems: true
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - performanceId
+        - version
+        - revision
+        - state
+        - members
+        - expiresAt
+    CreatePlan:
+      type: object
+      additionalProperties: false
+      properties:
+        performanceId:
+          type: string
+          format: uuid
+        organiserSeatId:
+          type: string
+          format: uuid
+        friends:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              displayName:
+                type: string
+                minLength: 1
+                maxLength: 60
+              email:
+                type: string
+                format: email
+              seatId:
+                type: string
+                format: uuid
+            required:
+              - displayName
+              - email
+              - seatId
+          minItems: 1
+          maxItems: 5
+      required:
+        - performanceId
+        - organiserSeatId
+        - friends
+    Invite:
+      type: object
+      additionalProperties: false
+      properties:
+        joinUrl:
+          type: string
+          format: uri
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+        - joinUrl
+        - expiresAt
+    Preview:
+      type: object
+      additionalProperties: false
+      properties:
+        eventTitle:
+          type: string
+        venueName:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+        - eventTitle
+        - venueName
+        - startsAt
+        - expiresAt
+    Link:
+      type: object
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+          minLength: 24
+          maxLength: 512
+      required:
+        - token
+    Claim:
+      type: object
+      additionalProperties: false
+      properties:
+        memberId:
+          type: string
+          format: uuid
+        planId:
+          type: string
+          format: uuid
+      required:
+        - memberId
+        - planId
+    Vote:
+      type: object
+      additionalProperties: false
+      properties:
+        vote:
+          type: string
+          enum:
+            - going
+            - declined
+      required:
+        - vote
+    Change:
+      type: object
+      additionalProperties: false
+      properties:
+        action:
+          type: string
+          enum:
+            - release
+            - replace
+            - keep_extra
+            - reassign
+        seatId:
+          type: string
+          format: uuid
+        replacementName:
+          type: string
+          minLength: 1
+          maxLength: 60
+        replacementEmail:
+          type: string
+          format: email
+      required:
+        - action
+      oneOf:
+        - properties:
+            action:
+              type: string
+              enum:
+                - replace
+          required:
+            - replacementName
+            - replacementEmail
+        - properties:
+            action:
+              type: string
+              enum:
+                - release
+                - keep_extra
+        - properties:
+            action:
+              type: string
+              enum:
+                - reassign
+          required:
+            - seatId
+    QuoteRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        performanceId:
+          type: string
+          format: uuid
+        seatIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 1
+          maxItems: 6
+          uniqueItems: true
+        planId:
+          type: string
+          format: uuid
+        planVersion:
+          type: integer
+          minimum: 1
+      required:
+        - performanceId
+        - seatIds
+      oneOf:
+        - required:
+            - planId
+            - planVersion
+        - not:
+            anyOf:
+              - required:
+                  - planId
+              - required:
+                  - planVersion
+    Quote:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        performanceId:
+          type: string
+          format: uuid
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              seatId:
+                type: string
+                format: uuid
+              label:
+                type: string
+              priceMinor:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+                description: ETB minor units
+            required:
+              - seatId
+              - label
+              - priceMinor
+          minItems: 1
+          maxItems: 6
+          uniqueItems: true
+        currency:
+          type: string
+          enum:
+            - ETB
+        totalMinor:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: ETB minor units
+        feeMinor:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: ETB minor units
+        termsRevision:
+          type: integer
+          minimum: 1
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - performanceId
+        - lines
+        - currency
+        - totalMinor
+        - feeMinor
+        - termsRevision
+        - expiresAt
+    Hold:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        quoteId:
+          type: string
+          format: uuid
+        seatIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 1
+          maxItems: 6
+          uniqueItems: true
+        expiresAt:
+          type: string
+          format: date-time
+        serverTime:
+          type: string
+          format: date-time
+        state:
+          type: string
+          enum:
+            - active
+            - released
+            - expired
+            - consumed
+        orderId:
+          type: string
+          format: uuid
+      required:
+        - id
+        - quoteId
+        - seatIds
+        - expiresAt
+        - serverTime
+        - state
+    Order:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        performanceId:
+          type: string
+          format: uuid
+        holdId:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 0
+        currency:
+          type: string
+          enum:
+            - ETB
+        totalMinor:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: ETB minor units
+        feeMinor:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: ETB minor units
+        state:
+          type: string
+          enum:
+            - awaiting_payment
+            - confirmed
+            - expired
+            - cancellation_pending
+            - cancelled
+        paymentState:
+          type: string
+          enum:
+            - none
+            - pending
+            - declined
+            - verified
+            - review
+        refundState:
+          type: string
+          enum:
+            - none
+            - requested
+            - pending
+            - succeeded
+            - failed
+        ticketIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+        - id
+        - performanceId
+        - holdId
+        - revision
+        - currency
+        - totalMinor
+        - feeMinor
+        - state
+        - paymentState
+        - refundState
+        - ticketIds
+    Attempt:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        state:
+          type: string
+          enum:
+            - initializing
+            - pending
+            - declined
+            - verified
+            - review
+        checkoutUrl:
+          type: string
+          format: uri
+      required:
+        - id
+        - orderId
+        - state
+    Ticket:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        performanceId:
+          type: string
+          format: uuid
+        seatId:
+          type: string
+          format: uuid
+        label:
+          type: string
+        eventTitle:
+          type: string
+        venueName:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+        state:
+          type: string
+          enum:
+            - valid
+            - suspended
+            - redeemed
+            - revoked
+      required:
+        - id
+        - performanceId
+        - seatId
+        - label
+        - eventTitle
+        - venueName
+        - startsAt
+        - state
+    Scan:
+      type: object
+      additionalProperties: false
+      properties:
+        performanceId:
+          type: string
+          format: uuid
+        gate:
+          type: string
+          minLength: 1
+          maxLength: 60
+        deviceId:
+          type: string
+          format: uuid
+        credential:
+          type: string
+          minLength: 24
+          maxLength: 512
+      required:
+        - performanceId
+        - gate
+        - deviceId
+        - credential
+    ScanResult:
+      type: object
+      additionalProperties: false
+      properties:
+        result:
+          type: string
+          enum:
+            - admit
+            - duplicate
+            - invalid
+            - wrong_event
+            - suspended
+            - revoked
+            - outside_window
+        scannedAt:
+          type: string
+          format: date-time
+      required:
+        - result
+        - scannedAt
+    Layout:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        venueId:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+        state:
+          type: string
+          enum:
+            - draft
+            - approved
+            - published
+        manifestUrl:
+          type: string
+          format: uri
+        seatCount:
+          type: integer
+          minimum: 1
+      required:
+        - id
+        - venueId
+        - revision
+        - state
+        - manifestUrl
+        - seatCount
+    ShowInput:
+      type: object
+      additionalProperties: false
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        venueId:
+          type: string
+          format: uuid
+        layoutId:
+          type: string
+          format: uuid
+        startsAt:
+          type: string
+          format: date-time
+        salesOpen:
+          type: string
+          format: date-time
+        salesClose:
+          type: string
+          format: date-time
+        termsRevision:
+          type: integer
+          minimum: 1
+        prices:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              sectionId:
+                type: string
+                format: uuid
+              priceMinor:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+                description: ETB minor units
+            required:
+              - sectionId
+              - priceMinor
+          minItems: 1
+      required:
+        - eventId
+        - venueId
+        - layoutId
+        - startsAt
+        - salesOpen
+        - salesClose
+        - termsRevision
+        - prices
+    Refund:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        state:
+          type: string
+          enum:
+            - requested
+            - approved
+            - denied
+            - pending
+            - succeeded
+            - failed
+        amountMinor:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: ETB minor units
+      required:
+        - id
+        - orderId
+        - state
+        - amountMinor
+    Delta:
+      type: object
+      additionalProperties: false
+      properties:
+        stream:
+          type: string
+          enum:
+            - inventory
+            - plan
+            - order
+        resourceId:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+        kind:
+          type: string
+          enum:
+            - changed
+            - reset
+        occurredAt:
+          type: string
+          format: date-time
+        changes:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              seatId:
+                type: string
+                format: uuid
+              status:
+                type: string
+                enum:
+                  - available
+                  - held
+                  - sold
+                  - blocked
+            required:
+              - seatId
+              - status
+      required:
+        - stream
+        - resourceId
+        - revision
+        - kind
+        - occurredAt
+    Me:
+      type: object
+      additionalProperties: false
+      properties:
+        userId:
+          type: string
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 60
+        email:
+          type: string
+          format: email
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+              - customer
+              - operator
+              - refunds
+              - scanner
+      required:
+        - userId
+        - displayName
+        - email
+        - roles
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: rowhop.session_token
+      description: Proposed Better Auth cookie name. Verify deployed secure prefix in M1.
+    providerSignature:
+      type: apiKey
+      in: header
+      name: x-chapa-signature
+      description: Confirm exact active signature variant and payload rules with merchant test vectors before M5.
+  parameters:
+    IdempotencyKey:
+      in: header
+      name: Idempotency-Key
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IfMatch:
+      in: header
+      name: If-Match
+      required: true
+      schema:
+        type: string
+        example: '"3"'
+      description: Quoted plan version from the current Plan body.
+  responses:
+    E400:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    E401:
+      description: Verification required
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    E403:
+      description: Access denied
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    E404:
+      description: Unknown or inaccessible
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    E409:
+      description: Conflict or command key reused
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    E410:
+      description: Expired or revoked
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    E412:
+      description: Plan version mismatch
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    E422:
+      description: Domain rule failed
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    E429:
+      description: Rate limited
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    E503:
+      description: Dependency unavailable
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"

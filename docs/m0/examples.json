@@ -1,0 +1,190 @@
+[
+  {
+    "schema": "CreatePlan",
+    "expectedValid": true,
+    "body": {
+      "performanceId": "10000000-0000-4000-8000-000000000001",
+      "organiserSeatId": "10000000-0000-4000-8000-000000000006",
+      "friends": [
+        {
+          "displayName": "Sara",
+          "email": "sara@example.com",
+          "seatId": "10000000-0000-4000-8000-000000000007"
+        },
+        {
+          "displayName": "Dani",
+          "email": "dani@example.com",
+          "seatId": "10000000-0000-4000-8000-000000000008"
+        }
+      ]
+    }
+  },
+  {
+    "schema": "Vote",
+    "expectedValid": true,
+    "body": {
+      "vote": "declined"
+    }
+  },
+  {
+    "schema": "Vote",
+    "expectedValid": true,
+    "body": {
+      "vote": "going"
+    }
+  },
+  {
+    "schema": "Change",
+    "expectedValid": true,
+    "body": {
+      "action": "release"
+    }
+  },
+  {
+    "schema": "QuoteRequest",
+    "expectedValid": true,
+    "body": {
+      "performanceId": "10000000-0000-4000-8000-000000000001",
+      "seatIds": [
+        "10000000-0000-4000-8000-000000000006",
+        "10000000-0000-4000-8000-000000000008"
+      ],
+      "planId": "10000000-0000-4000-8000-000000000011",
+      "planVersion": 4
+    }
+  },
+  {
+    "schema": "Quote",
+    "expectedValid": true,
+    "body": {
+      "id": "10000000-0000-4000-8000-000000000012",
+      "performanceId": "10000000-0000-4000-8000-000000000001",
+      "lines": [
+        {
+          "seatId": "10000000-0000-4000-8000-000000000006",
+          "label": "F6",
+          "priceMinor": 35000
+        },
+        {
+          "seatId": "10000000-0000-4000-8000-000000000008",
+          "label": "F8",
+          "priceMinor": 35000
+        }
+      ],
+      "totalMinor": 70000,
+      "feeMinor": 0,
+      "currency": "ETB",
+      "expiresAt": "2027-06-12T14:05:00Z",
+      "termsRevision": 1
+    }
+  },
+  {
+    "schema": "Hold",
+    "expectedValid": true,
+    "body": {
+      "id": "10000000-0000-4000-8000-000000000013",
+      "quoteId": "10000000-0000-4000-8000-000000000012",
+      "seatIds": [
+        "10000000-0000-4000-8000-000000000006",
+        "10000000-0000-4000-8000-000000000008"
+      ],
+      "expiresAt": "2027-06-12T14:05:00Z",
+      "serverTime": "2027-06-12T14:00:00Z",
+      "state": "active"
+    }
+  },
+  {
+    "schema": "Problem",
+    "expectedValid": true,
+    "body": {
+      "code": "SEAT_CONFLICT",
+      "message": "F8 is no longer available.",
+      "requestId": "10000000-0000-4000-8000-000000000014",
+      "retryable": false,
+      "conflicts": [
+        "10000000-0000-4000-8000-000000000008"
+      ]
+    }
+  },
+  {
+    "schema": "Delta",
+    "expectedValid": true,
+    "body": {
+      "stream": "inventory",
+      "resourceId": "10000000-0000-4000-8000-000000000001",
+      "revision": 42,
+      "kind": "changed",
+      "occurredAt": "2027-06-12T14:00:00Z",
+      "changes": [
+        {
+          "seatId": "10000000-0000-4000-8000-000000000006",
+          "status": "held"
+        },
+        {
+          "seatId": "10000000-0000-4000-8000-000000000008",
+          "status": "held"
+        }
+      ]
+    }
+  },
+  {
+    "schema": "Ticket",
+    "expectedValid": true,
+    "body": {
+      "id": "10000000-0000-4000-8000-000000000015",
+      "performanceId": "10000000-0000-4000-8000-000000000001",
+      "seatId": "10000000-0000-4000-8000-000000000008",
+      "label": "F8",
+      "eventTitle": "Umbra",
+      "venueName": "Screen One",
+      "startsAt": "2027-06-12T15:30:00Z",
+      "state": "valid"
+    }
+  },
+  {
+    "schema": "ScanResult",
+    "expectedValid": true,
+    "body": {
+      "result": "admit",
+      "scannedAt": "2027-06-12T15:12:00Z"
+    }
+  },
+  {
+    "schema": "QuoteRequest",
+    "expectedValid": false,
+    "body": {
+      "performanceId": "10000000-0000-4000-8000-000000000001",
+      "seatIds": [
+        "10000000-0000-4000-8000-000000000006",
+        "10000000-0000-4000-8000-000000000006"
+      ]
+    }
+  },
+  {
+    "schema": "QuoteRequest",
+    "expectedValid": false,
+    "body": {
+      "performanceId": "10000000-0000-4000-8000-000000000001",
+      "seatIds": [
+        "10000000-0000-4000-8000-000000000006",
+        "10000000-0000-4000-8000-000000000008"
+      ],
+      "planId": "10000000-0000-4000-8000-000000000011"
+    }
+  },
+  {
+    "schema": "Change",
+    "expectedValid": false,
+    "body": {
+      "action": "replace",
+      "replacementName": "Abel"
+    }
+  },
+  {
+    "schema": "Vote",
+    "expectedValid": false,
+    "body": {
+      "vote": "maybe"
+    }
+  }
+]

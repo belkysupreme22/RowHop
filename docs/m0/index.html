@@ -1,0 +1,719 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>RowHop / M0 review</title><style>
+body{background:#151617;color:#dedede;font:16px/1.6 system-ui;margin:0 auto;padding:4vw;max-width:980px;overflow-wrap:anywhere}h1,h2,b,strong{color:white;line-height:1.1}h1{font-size:clamp(30px,4vw,44px);letter-spacing:-.04em}h2{margin-top:40px}small,a{color:#ffdb47}small{letter-spacing:2px;text-transform:uppercase;font-weight:bold}header{font-size:clamp(42px,7vw,78px);font-weight:800;letter-spacing:-.06em;line-height:1.2}nav{display:flex;gap:7px;flex-wrap:wrap;margin:22px 0}nav a{padding:8px 14px;background:#2b2c2d;border-radius:28px;text-decoration:none;font-size:14px}nav a:hover{background:#ffdb47;color:black}section{border-top:1px solid #454545;margin-top:40px;padding-top:28px}img{display:block;margin:24px auto;width:100%;max-height:570px;object-fit:contain}.grid,pre{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:12px;border-bottom:1px solid #454545;text-align:left;vertical-align:top;min-width:110px}th{background:#303132}td:first-child,code{color:#ffe68c}pre{background:#222;padding:18px}li{margin-bottom:8px}p,li{max-width:83ch}
+</style><small>RowHop &nbsp; / &nbsp; M0 &nbsp; · &nbsp; Design review</small><header>From seat to scan</header><p>One booking system for cinemas and stadiums. Farm.js renders the web experience. NestJS controls purchases. PostgreSQL decides who holds each seat.</p>
+<nav><a href="#s0">Architecture</a><a href="#s1">Data model</a><a href="#s2">Workflows</a><a href="#s3">Contracts</a><a href="#s4">Readiness</a><a href="#s5">Endpoints</a></nav>
+<a href="../../../booking-design/RowHop-development-plan.pdf">Development plan</a> · <a href="openapi.yaml">OpenAPI</a> · <a href="examples.json">Examples</a> · <a href="acceptance.feature">Acceptance scenarios</a> · <a href="venue-seats.csv">Seat sample</a>
+<p>Design checks passed for 45 operations and 29 schemas. Eleven example messages passed validation and four invalid inputs were rejected. Runtime scenarios await implementation. Tap any diagram to enlarge.</p><section id="s0"><small>01 / Architecture</small><h1>Architecture and scope</h1>
+<p><strong>M0 · Decision record 01 · Accepted framework</strong><br>
+The first sellable unit is one reserved seat at one performance. The first working slice is a fictional cinema screening from discovery to a revocable ticket. Run the same contract against football before the public sandbox opens.</p>
+<p><a href="architecture.svg"><img src="architecture.svg" alt="System architecture"></a></p>
+<h2>Why Farm.js</h2>
+<p>Use Farming Labs Farm.js with React and strict TypeScript in <code>apps/web</code>. Baseline the tested 0.2.20 / 19.3.1 / Node 24 combination. Review current patches and lock compatible versions together in M1. Keep experimental compiler and RSC features off initially. Deploy the <a href="https://farmjs.dev/docs/deployment">Node target</a> under Caddy.</p>
+<p>The <a href="../../../rowhop-benchmark/RowHop-benchmark.html">RowHop experiment</a> found 5,437 versus 1,275 dynamic homepages/s at 20 local clients, 96.5 versus 145.9 KiB transferred JavaScript, and 52 ms first paint for both. Next.js applied edits faster. Four rounds, fixed data and software WebGL give no basis for predicting purchases/s or phone FPS. The prototype used its original DOM handlers after hydration. M1 must prove native multi-page React navigation, error boundaries, private page isolation and rollback.</p>
+<h2>Ownership and request boundaries</h2>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>Owner</th>
+<th>Contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Farm.js web</td>
+<td>Server-render public discovery, event and venue pages. Hydrate the viewer on demand. Provide a navigable text seat list. Render private pages with user-scoped requests. No SQL or merchant secrets.</td>
+</tr>
+<tr>
+<td>NestJS API</td>
+<td>Own Better Auth, sessions, permissions, validation, REST, SSE, QR issuance and webhooks. One module owns each write. The checkout application service coordinates cross-module transactions.</td>
+</tr>
+<tr>
+<td>PostgreSQL</td>
+<td>Own seats, plans, quotes, payments, tickets, jobs, deduplication and audit. No availability truth in local storage, React Query or a process map.</td>
+</tr>
+<tr>
+<td>Worker</td>
+<td>Claim durable work in batches, retry with jitter and bounded attempts, quarantine exhausted jobs and alert operations. Reconcile uncertain payments, expire holds and deliver email.</td>
+</tr>
+<tr>
+<td>CDN</td>
+<td>Immutable, versioned public textures, 3D meshes, poster variants and fallback photos. No private responses or signed admission data.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Caddy terminates TLS on one origin. Route <code>/api/auth/*</code> to Better Auth in the API, <code>/api/v1/*</code> to NestJS, all app pages to Farm. Disable proxy buffering on event streams. Keep POST handlers, group pages, staff views, ticket URLs and authenticated responses out of shared caches, indexing, prerendering, <a href="https://farmjs.dev/docs/markdown">Markdown mirrors</a> and agent tools. Test alternate representations directly. Only explicitly public discovery pages may be cached. A cached price is indicative until quoted.</p>
+<h2>Page contract</h2>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Required states</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/</code>, <code>/explore</code>, <code>/events/:id</code></td>
+<td>Browse anonymously. Empty listings, fallback image, saved events and next action. Prioritise a live hold, today's ticket, then a pending plan.</td>
+</tr>
+<tr>
+<td><code>/performances/:id/seats</code></td>
+<td>Party 1–6, recommendations, visible unit and group costs, zoom, linked comparison, stale availability, accessible list, no matching seats and alternatives.</td>
+</tr>
+<tr>
+<td><code>/join</code>, <code>/groups/:id</code></td>
+<td>Claim, invited, going, declined, replaced, seat changed, checkout in progress, expired, ticket ready and cancelled.</td>
+</tr>
+<tr>
+<td><code>/checkout/:id</code>, <code>/orders/:id</code></td>
+<td>Server deadline, amount and cancellation terms, pending verification, retry, paid, expired, refund pending and support case.</td>
+</tr>
+<tr>
+<td><code>/tickets</code>, <code>/tickets/:id</code></td>
+<td>Upcoming, private guest pass, redeemed, revoked, history. Recheck status on focus.</td>
+</tr>
+<tr>
+<td><code>/ops</code>, <code>/gate</code></td>
+<td>Separate permissions, event scope, duplicate scan, offline refusal, refund queue and audited seat blocks.</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Runtime decisions</h2>
+<ul>
+<li>Use REST for commands and SSE for notifications. Use schema-generated clients. Keep Three.js behind a renderer interface that accepts a seat and layout revision. Both views use the same match or film clock.</li>
+<li>Browser drafts contain event IDs and preferences only. Restore them after sign-in and recheck availability. Never store gateway results as authority. A failed renderer cannot prevent checkout.</li>
+<li>Monorepo boundaries follow the <a href="../../../booking-design/RowHop-development-plan.md">development plan</a>. Use pnpm, Docker Compose, managed PostgreSQL, one web image, API image and worker image. Sandbox, staging and live secrets and data stay isolated.</li>
+<li>Proposed recovery targets are RPO 15 minutes and RTO 60 minutes. After a restore freeze sales and scanning until provider and gate records reconcile. Rehearse restore and backward-compatible rollback on staging. An unverified recovery plan blocks the live pilot.</li>
+</ul>
+</section><section id="s1"><small>02 / Data model</small><h1>PostgreSQL logical model</h1>
+<p><strong>M0 · Decision record 02 · Inventory authority</strong><br>
+The sandbox assumes exclusive allocation. A real venue must guarantee exclusivity or supply an atomic upstream reservation contract. A periodically imported availability CSV cannot arbitrate two sales channels.</p>
+<p><a href="inventory.svg"><img src="inventory.svg" alt="Core entity relationships"></a></p>
+<h2>Dictionary</h2>
+<p>Each row has an immutable UUID <code>id</code> unless a composite key is named. Include <code>created_at</code> and <code>updated_at</code> instants, explicit foreign keys and restrictive deletion for financial or attendance history. Better Auth owns its own user, session, account and verification schema. Reference its opaque user IDs without assuming a UUID type. Times are UTC instants. Display Africa/Addis_Ababa. Money is integer ETB minor units, nonnegative and within safe integer range. A price of ETB 350 is stored as 35000.</p>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>Entity</th>
+<th>Required attributes and constraints</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>user_profile</td>
+<td>Auth user PK, display_name, locale. Email ownership comes from the verified identity.</td>
+</tr>
+<tr>
+<td>role_grant</td>
+<td>user, role, venue, optional performance, granted_by, revoked_at. A scanner requires a performance. Unique active grant per scope.</td>
+</tr>
+<tr>
+<td>venue</td>
+<td>operator, name, timezone, address, status. One merchant assignment per performance.</td>
+</tr>
+<tr>
+<td>layout</td>
+<td>venue, revision, asset_manifest, units, approval_state, approved_by, surveyed_at. Unique venue + revision. Immutable on publication.</td>
+</tr>
+<tr>
+<td>section</td>
+<td>layout, code, name, tier. Unique layout + code.</td>
+</tr>
+<tr>
+<td>seat</td>
+<td>layout, section, external_key, row_code, number, aisle_segment, ordinal, pose, accessibility, companion_key, obstruction. Unique layout + external_key and section + row + number. Composite FK verifies section and layout.</td>
+</tr>
+<tr>
+<td>event</td>
+<td>kind, title, artwork_key, description, runtime, language. Film or fixture.</td>
+</tr>
+<tr>
+<td>performance</td>
+<td>event, venue, layout, merchant_ref, starts_at, sales_open, sales_close, status, pricing_revision, terms_revision. Enforce venue/layout compatibility and open &lt; close ≤ start.</td>
+</tr>
+<tr>
+<td>performance_seat</td>
+<td>PK performance + seat, layout, amount_minor, status, hold_id?, deadline?, sold_item_id?, block_reason?. Match both parents through composite layout keys. One row per allocated seat.</td>
+</tr>
+<tr>
+<td>saved_event</td>
+<td>PK user + event. Private to user.</td>
+</tr>
+<tr>
+<td>plan</td>
+<td>performance, organiser, version, state, expires_at, link_digest, link_revoked_at. Unique active link digest.</td>
+</tr>
+<tr>
+<td>participant</td>
+<td>plan, stable member ID, role, name, invited_email_encrypted, email_lookup, claimed_user?, vote, claim_state. One organiser, one active verified member per user and plan. Unique email lookup per active invitation.</td>
+</tr>
+<tr>
+<td>assignment</td>
+<td>plan, participant, performance, seat, assigned_at, released_at?. Unique active participant and unique active plan + seat. Composite FKs bind member and performance to the plan. Proposals may overlap across plans.</td>
+</tr>
+<tr>
+<td>quote</td>
+<td>actor, performance, plan?, plan_version?, amount_minor, fee_minor, currency, terms_revision, pricing_revision, expires_at. Immutable.</td>
+</tr>
+<tr>
+<td>quote_line</td>
+<td>PK quote + seat, participant?, amount_minor. A line must reference the same performance. Freeze unassigned extras to the organiser.</td>
+</tr>
+<tr>
+<td>hold</td>
+<td>actor, quote unique, performance, expires_at, state. Hold items are the quote lines. Retain them after release.</td>
+</tr>
+<tr>
+<td>booking_order</td>
+<td>organiser, hold unique, performance, merchant_ref, state, total_minor, currency, accepted_terms_revision, confirmed_at?. One order per hold.</td>
+</tr>
+<tr>
+<td>order_item</td>
+<td>order, performance, seat, participant?, beneficiary_user, amount_minor, label_snapshot, status. Unique order + seat. Unique performance + seat for sold items only.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="payments.svg"><img src="payments.svg" alt="Payments and admission"></a></p>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>Entity</th>
+<th>Required attributes and constraints</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>payment_attempt</td>
+<td>order, provider, tx_ref unique, provider_ref?, expected_minor, currency, state, verified_at?, applied_at?. At most one applied attempt per order. Preserve a duplicate success as a separate liability.</td>
+</tr>
+<tr>
+<td>webhook_receipt</td>
+<td>provider, delivery_key, received_at, payload_digest, encrypted minimal evidence, processed_at?. Unique provider + delivery_key. Also deduplicate by business effect.</td>
+</tr>
+<tr>
+<td>refund</td>
+<td>attempt, refund_ref unique, amount_minor, reason, state, provider_ref?, completed_at?. Sum of outstanding and completed refunds cannot exceed captured funds.</td>
+</tr>
+<tr>
+<td>ticket</td>
+<td>order_item unique, credential_digest unique, credential_ciphertext, state, issued_at, redeemed_at?, revoked_at?. Rotate on authorised reissue and invalidate the old credential.</td>
+</tr>
+<tr>
+<td>scan</td>
+<td>request_id unique, performance, ticket? for unknown attempts, staff, device, gate, result, scanned_at. At most one admitted scan per ticket. Never store a raw scan code.</td>
+</tr>
+<tr>
+<td>stream_head</td>
+<td>PK topic + aggregate_id, committed_revision. Topics are inventory, plan and order.</td>
+</tr>
+<tr>
+<td>outbox_event</td>
+<td>topic, aggregate_id, revision, kind, public or private payload, occurred_at, available_at, lease_until?, attempts, delivered_at?. Unique topic + aggregate + revision.</td>
+</tr>
+<tr>
+<td>request_receipt</td>
+<td>PK actor + operation + idempotency_key, input_digest, outcome_ref, status, expires_at. Keep at least 24 h. Provider references and admission uniqueness persist beyond this window.</td>
+</tr>
+<tr>
+<td>audit_event</td>
+<td>actor, venue, target_type, target_id, action, reason, request_id, timestamp. Append only, no session tokens, guest email, QR or raw webhook data.</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Integrity and access paths</h2>
+<ul>
+<li>An available seat has no owner or deadline. A held row requires hold and deadline. A sold row references the corresponding sold item. A blocked row requires a reason. Other ownership fields must be null. Use composite foreign keys for performance and seat across quote, hold and item boundaries.</li>
+<li>Index performance by status and start, seat by section and row ordinal, availability by performance and status, held rows by deadline, invitations by verified member, and orders by organiser and creation time. Add partial indexes for pending attempts, due outbox jobs and active tickets.</li>
+<li>Pricing and policy changes create revisions. Totals equal the sum of line snapshots plus the displayed fee. Validate these cross-row rules in the transaction. No floating-point money. Historical sales survive seat release.</li>
+<li>Venue operations cannot silently block sold seats. Freeze a postponed performance, invalidate outstanding proposals for the old date and route confirmed orders to operator review. No automatic seat substitution.</li>
+<li>Partition or archive inventory only after measurement. The 29,280-seat fixture tests per-performance row counts and section summaries. Validate with database query plans in M2–M3.</li>
+</ul>
+<p><strong>Design boundary</strong> — This is a logical schema and constraint specification. Physical types, migrations, production retention durations and index measurements belong to implementation and pilot review.</p>
+</section><section id="s2"><small>03 / Workflows</small><h1>Booking, identity and failure handling</h1>
+<p><strong>M0 · Decision record 03 · Guest claims</strong><br>
+The organiser shares one plan URL. The link identifies the plan. A verified invited email identifies the person. No guest password or manual reply code. This changes the prototype's name picker and needs observed testing before rollout.</p>
+<h2>Permission matrix</h2>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>Identity</th>
+<th>Allowed</th>
+<th>Denied</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Visitor</td>
+<td>Public listings, inventory snapshot, 3D, recommendations, limited invitation preview</td>
+<td>Guest roster, holds, checkout and ticket credentials</td>
+</tr>
+<tr>
+<td>Verified organiser</td>
+<td>Own plans, replacements, quotes, payment, order recovery and cancellation request</td>
+<td>Redeeming tickets or accessing unrelated orders</td>
+</tr>
+<tr>
+<td>Claimed guest</td>
+<td>Own vote, own seat view, consenting roster names and status, own issued ticket</td>
+<td>Other passes, payment details, seat reassignment or cancellation</td>
+</tr>
+<tr>
+<td>Venue operator</td>
+<td>Assigned venue import, publish, price and block seats, pause sales, review exceptions</td>
+<td>Other venues, gate admission without scanner role, refunds without refund grant</td>
+</tr>
+<tr>
+<td>Refund approver</td>
+<td>Approve or deny scoped requests under saved terms with audit reason</td>
+<td>Arbitrary provider transactions</td>
+</tr>
+<tr>
+<td>Gate staff</td>
+<td>Online validation for explicitly assigned performance</td>
+<td>Financial records, remote venues and unrelated performances</td>
+</tr>
+</tbody>
+</table></div>
+<p>Keep Better Auth in NestJS. Customer email OTP and staff credential plus TOTP are separate policies. Never infer staff assurance from a passwordless session. Use secure HTTP-only cookies, CSRF and origin checks on browser writes, generic OTP responses, limited retries and session revocation. Rate-limit by account and source. Restrict service credentials to required jobs. <a href="https://better-auth.com/docs/plugins/email-otp">Better Auth OTP</a> · <a href="https://better-auth.com/docs/plugins/2fa">Staff MFA considerations</a></p>
+<p>Use a high-entropy revocable token in a URL fragment. Remove it from browser history after exchange. Preview returns event, venue, time and expiry only. Claim by verified email and atomically bind the membership once. An expired proposal cannot admit new claims. Already claimed members recover paid tickets through their account. Reissuing the shared URL invalidates the previous token. Send replacement links privately. Log only opaque references.</p>
+<h2>Group and seat decisions</h2>
+<ul>
+<li>A plan starts at version 1. The organiser is going. Other people start waiting. A vote does not reserve a seat. Plans expire at the earlier of 24 h and sales close.</li>
+<li>Release removes only that membership and assignment. Replace revokes the former claim and assigns a fresh member ID. Keep-extra transfers the seat to the organiser. Never compact the roster to map names onto seats.</li>
+<li>Reconfirm only a changed seat, cost or performance. Before quoting, block unresolved members. Freeze a versioned plan once held. Unlock on release or expiry if sales remain open.</li>
+<li>A solo purchase skips planning. The organiser may also purchase unnamed extra seats. One organiser, one currency, one merchant and up to six seats per order.</li>
+</ul>
+<p><a href="lifecycle.svg"><img src="lifecycle.svg" alt="Order and admission states"></a></p>
+<h2>Transaction protocol</h2>
+<ol>
+<li>Quote the current lines and fee for 60 seconds or until sales close. A quote is a price snapshot, not a reservation. Revalidate the plan version, access rights, prices, terms and every seat at hold time.</li>
+<li>Deduplicate the command within its actor scope. Lock plan if present, then affected inventory rows ordered by performance and seat, then holds, orders, attempts and tickets in stable ID order. A worker must follow the same order. No provider call inside a transaction.</li>
+<li>For reclaiming an expired block, discover all affected hold lines first. Lock the sorted union and recheck owners. Retry on changed membership of that set. Read database wall time after acquiring locks. Release only seats still owned by the expired hold.</li>
+<li>If any seat conflicts, roll back the entire request and return 409. Include affected IDs and a new availability link. Never silently split a group. Otherwise commit the hold, all lines, deadline and stream event together. Use the earlier of five minutes and sales close.</li>
+<li>Create an order from the valid hold. Start one payment attempt with a unique transaction reference. If initiation times out, expose pending verification. Reconcile the original reference before permitting another charge.</li>
+<li>On verified success lock the same resources and recheck owner and deadline. While active, convert every held seat to sold, apply the payment, issue one ticket per seat and enqueue notifications atomically. A retried notification cannot create another ticket.</li>
+</ol>
+<h2>Payment, cancellation and admission</h2>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>Trigger</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Browser returns from checkout</td>
+<td>Read order status. Show pending verification until the API confirms. Never trust redirect parameters.</td>
+</tr>
+<tr>
+<td>Webhook received</td>
+<td>Validate provider authentication against the received body, durably deduplicate, acknowledge, then verify via provider API. Match merchant context, transaction reference, final status, currency and amount.</td>
+</tr>
+<tr>
+<td>Decline or unknown outcome</td>
+<td>Retry a definite decline within the same deadline using a new attempt. Block retry on uncertain status. Reconcile pending attempts with backoff and alert on ageing cases.</td>
+</tr>
+<tr>
+<td>Paid after expiry or twice</td>
+<td>Record the successful attempt. Do not grant another seat. Open refund review, notify the organiser and track resolution independently.</td>
+</tr>
+<tr>
+<td>Cancellation requested</td>
+<td>Verify saved terms and no prior admission. Suspend passes during review. On denial restore valid passes. On approval revoke, release eligible seats and submit a uniquely referenced refund. A refund failure remains an open case.</td>
+</tr>
+<tr>
+<td>Gate request</td>
+<td>Authenticate staff and validate performance, gate, time and ticket. Atomically change valid to redeemed once. A repeated request ID returns the original result. A fresh scan of that code is rejected. No offline admission.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Chapa decision</strong> — Hosted ETB checkout. Never accept a card number, PIN or wallet OTP in RowHop. Confirm enabled methods, settlement, refund eligibility, provider test vectors and retry behaviour with the actual merchant before live use. <a href="https://developer.chapa.co/integrations/accept-payments">Checkout</a> · <a href="https://developer.chapa.co/integrations/verify-payments">Verification</a> · <a href="https://developer.chapa.co/integrations/webhooks">Webhooks</a> · <a href="https://developer.chapa.co/refund">Refunds</a></p>
+<h2>Live updates and recovery</h2>
+<p>Return a snapshot with its revision in one consistent read. Subscribe with that cursor. An inventory event contains changed IDs and states or an invalidation. A plan or order event contains only its revision and reason. Fetch the authorised projection after notification. A public stream never carries identity, hold IDs, codes or roster details.</p>
+<p>Allocate consecutive revisions per aggregate by updating its stream head in the write transaction. Persist the event in the outbox. Deliver at least once. LISTEN/NOTIFY is a wake-up hint. Re-read committed events after connecting, on reconnect and on periodic wake-up. Authorise at subscription and again before emitting private data. Disconnect on revoked claims. Coalesce changes for hot sections and measure stream-head contention before launch.</p>
+<p>Send a heartbeat every 15 seconds. Keep 24 hours of replay initially. Reconnect with Last-Event-ID, ignoring previously applied revisions. An expired cursor or gap triggers reset and a fresh snapshot. Poll every 10 seconds with jitter on stream failure. Display a stale banner after 30 seconds without a heartbeat or successful read. Disable purchase while offline and always recheck server state on reconnect.</p>
+</section><section id="s3"><small>04 / Contracts</small><h1>Contract rules and worked booking</h1>
+<p><a href="openapi.yaml">OpenAPI 3.0.3</a> covers 45 application operations and 29 schemas. <a href="#s5">Operation index</a> lists the human-readable surface. <a href="examples.json">Example messages</a> include expected rejection cases. These are design contracts. There is no running production API.</p>
+<h2>Request rules</h2>
+<ul>
+<li>Base path <code>/api/v1</code>. Better Auth owns <code>/api/auth/*</code> separately. Generate the adapter types from the pinned library in M1. Validate cookie naming and staff authentication strength in staging.</li>
+<li>Authorise every resource ID. For a valid session lacking access return 403 or conceal existence with 404. Return 401 for no session, 410 for an expired authorised resource, 422 for business rules and 429 with Retry-After for throttling.</li>
+<li>Require an Idempotency-Key UUID for each authenticated command. Scope by actor, operation and resource. Same input replays the stored outcome, including after timeout. Different input with the same key returns 409 KEY_REUSED. Keep a stable receipt and avoid persisting raw credential responses.</li>
+<li>Member changes, votes, link issue and cancellation require If-Match with the quoted plan version. A stale request returns 412 PLAN_CHANGED. Refresh and let the user decide. Never blindly retry a stale edit.</li>
+<li>Availability conflicts return 409 SEAT_CONFLICT plus IDs and refresh path. Other conflicts include PRICE_CHANGED, VOTES_UNRESOLVED, PAYMENT_PENDING and ALREADY_REDEEMED. Scans with a valid request use 200 with a decision. Duplicate scan decisions are not server errors.</li>
+<li>Public inventory returns all cinema seats. Stadium overview returns section counts and an empty seat array until a section is requested. The static manifest maps IDs to camera data. Never reveal a held seat's customer or deadline publicly.</li>
+<li>A plan quote requires both plan ID and version, exact active seat membership and no unresolved votes. Unnamed extras are owned by the organiser. All change payloads reject irrelevant fields at domain validation.</li>
+</ul>
+<h2>One example from end to end</h2>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read Umbra</td>
+<td>F6, F7 and F8 are available at 35000 minor units each. The three-seat proposal totals ETB 1,050.</td>
+</tr>
+<tr>
+<td>Create and claim</td>
+<td>Organiser claims F6. Sara and Dani follow one link, verify separate emails and receive distinct member IDs for F7 and F8.</td>
+</tr>
+<tr>
+<td>Resolve replies</td>
+<td>Sara declines. Dani accepts. Checkout is blocked until the organiser resolves F7. Releasing it preserves Dani at F8. The two seats are no longer contiguous. Surface this explicitly.</td>
+</tr>
+<tr>
+<td>Quote and hold</td>
+<td>Quote F6 and F8, 70000 minor units, zero demo fee. Confirm the gap. Hold both or neither. If a rival buys F8, return 409 and require an alternate selection.</td>
+</tr>
+<tr>
+<td>Pay</td>
+<td>Accept terms, create order, start hosted attempt, redirect, verify, then deliver the two tickets. Return and webhook can arrive in either order.</td>
+</tr>
+<tr>
+<td>Admit</td>
+<td>Dani's guest wallet identifies F8. The first valid gate request admits once. A second independent scan returns duplicate.</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Event protocol</h2>
+<p>The snapshot and subscription use the same scope. Use <code>after</code> on first connect. Last-Event-ID wins on reconnect. The numeric ID equals the committed revision. Include the decimal ID and event name in the SSE envelope. Use the Delta JSON shape in data. A reset means discard local changes and request a new snapshot. Section streams can advance the cursor with an empty changes array to preserve sequence continuity.</p>
+<p>For gaps, stale quotes and late payments, keep the last confirmed state visible until the API returns a new one. Never issue optimistic tickets or announce seat ownership before a committed hold. Use separate credential fetches with private no-store responses, not query-string bearer tokens.</p>
+<h2>Provider boundary</h2>
+<p>The incoming Chapa JSON is intentionally extensible. Require the payload-bound <code>x-chapa-signature</code> under the proposed merchant contract and verify it before accepting delivery. Validate actual provider fixtures and selected version before rollout. If merchant callbacks cannot satisfy this, pause activation and review the integration. Store only approved evidence fields. <a href="https://developer.chapa.co/integrations/webhooks">Provider webhook documentation</a></p>
+<h2>Explicit omissions</h2>
+<p>An integration with a third-party ticketing system, multi-merchant settlement, external ticket transfers, offline gate reconciliation and split payments require separate decisions. In-app ticket viewing by the verified beneficiary and organiser is supported. An exported copy of a QR cannot act as proof of current validity.</p>
+</section><section id="s4"><small>05 / Readiness</small><h1>Readiness and venue onboarding</h1>
+<p><strong>Status</strong> · Sandbox design ready for review. The live pilot is unapproved. No merchant credentials, venue agreement, physical measurements or live ticket inventory were assumed.</p>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>Issue</th>
+<th>Sandbox decision</th>
+<th>Evidence required for live operation</th>
+<th>Owner</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RH-01</td>
+<td>RowHop owns an exclusive allocation. Staff must not sell it off-platform.</td>
+<td>Signed seat list, box-office procedure, cut-off, postponement process and authority to release inventory. If another system owns the lock, redesign before live sale.</td>
+<td>Venue lead</td>
+</tr>
+<tr>
+<td>RH-02</td>
+<td>Two fictional layouts use stable IDs and versioned assets.</td>
+<td>Signed survey, accessibility and companion validation, obstruction checks and media usage rights.</td>
+<td>Venue and 3D leads</td>
+</tr>
+<tr>
+<td>RH-03</td>
+<td>Single database authority, one organiser, 1–6 tickets.</td>
+<td>Passing race, replay and operational tests plus measured device and load results.</td>
+<td>Engineering</td>
+</tr>
+<tr>
+<td>RH-04</td>
+<td>One merchant and hosted Chapa ETB checkout. Simulated or sandbox funds only.</td>
+<td>Approved account, enabled methods, settlement, fees, receipt fields, signed test deliveries and refund evidence.</td>
+<td>Payments lead</td>
+</tr>
+<tr>
+<td>RH-05</td>
+<td>One link, verified member email, staff MFA.</td>
+<td>Usability test with local invitees, fallback for delivery failure, reviewed consent, retention and deletion rules.</td>
+<td>Product and security</td>
+</tr>
+<tr>
+<td>RH-06</td>
+<td>Separate deployment environments and managed PostgreSQL.</td>
+<td>Region and budget approval, restore rehearsal, incident contacts and go-live decision.</td>
+<td>Operations</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Import contract</h2>
+<p>See <a href="venue-seats.csv">sample seat export</a> for the two group regression cases. These six rows are test fragments, not surveys or complete layouts. The operator supplies a layout manifest under an immutable asset key.</p>
+<ul>
+<li>Header fields include schema version, venue external key, revision, local coordinate system, unit, pose convention, section list, row ordering, manifest checksum and associated evidence IDs.</li>
+<li>Rows map external seat keys to section, tier, row, number, ordinal and uninterrupted aisle segment. Use metres, a right-handed frame, +Y up, forward −Z, yaw around Y and pitch around X in degrees. Eye positions include seat and row rise. Document transformations from survey coordinates.</li>
+<li>Include obstruction notes, wheelchair and companion designations, linked companion keys, preview availability and reference photo ID. Unknown means unverified. Never label seats accessible from an aisle calculation alone.</li>
+<li>Validate unique keys, valid row order, known sections, companion links, positive dimensions, finite coordinates and complete price coverage. Reject a broken revision atomically. Missing visual evidence disables the corresponding real preview.</li>
+<li>A reviewer compares front, rear, edge, aisle and high-risk views to photographs. Publish a signed revision and freeze it for existing performances. Never overwrite tickets when importing a correction.</li>
+</ul>
+<h2>Milestone handoff</h2>
+<p>M1 starts after design review. Initialise the new repository with these documents. Record Farm.js and API package versions, native React route smoke tests, deployment rollback, authentication environments, seed identities and generated-client checks. Keep the old prototype runnable. No production code belongs to M0.</p>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>Next issue</th>
+<th>Deliverable and acceptance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RH-07 · Foundation</td>
+<td>Workspace, version lock and CI. Fresh checkout passes lint, types and tests. No secrets in output.</td>
+</tr>
+<tr>
+<td>RH-08 · Farm.js boundary</td>
+<td>Multi-page event, login and private wallet skeleton. Direct entry, refresh, back navigation, errors, asset caching and excluded private Markdown all tested.</td>
+</tr>
+<tr>
+<td>RH-09 · Identity</td>
+<td>Restore an anonymous seat draft after OTP. Refuse a forwarded invitation to the wrong account and staff access without MFA.</td>
+</tr>
+<tr>
+<td>RH-10 · Contracts</td>
+<td>Generate the API client, run request and event fixtures, validate schema changes in CI and migrate an empty test database.</td>
+</tr>
+<tr>
+<td>RH-11 · Staging</td>
+<td>Deploy web, API and worker with sample data. Demonstrate readiness checks, stream reconnection, image rollback and error correlation.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The proposed pilot is a single screening before football capacity rehearsal. Resolve local legal, tax, refund, accessibility, privacy and hosting requirements with qualified local reviewers. Do not expose the current demo relay or sell invented seats.</p>
+</section><section id="s5"><small>06 / Endpoints</small><h1>API operation index</h1>
+<p>Base path <code>/api/v1</code>. See <a href="openapi.yaml">OpenAPI</a> for requests, responses and permissions.</p>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Access</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET <code>/events</code></td>
+<td>Public</td>
+<td>Discover events</td>
+</tr>
+<tr>
+<td>GET <code>/events/{eventId}</code></td>
+<td>Public</td>
+<td>Read an event</td>
+</tr>
+<tr>
+<td>GET <code>/events/{eventId}/performances</code></td>
+<td>Public</td>
+<td>List performances</td>
+</tr>
+<tr>
+<td>GET <code>/performances/{performanceId}/inventory</code></td>
+<td>Public</td>
+<td>Read section counts and scoped seats at one revision</td>
+</tr>
+<tr>
+<td>GET <code>/performances/{performanceId}/recommendations</code></td>
+<td>Public</td>
+<td>Find adjacent options without reserving</td>
+</tr>
+<tr>
+<td>GET <code>/performances/{performanceId}/stream</code></td>
+<td>Public</td>
+<td>Stream inventory changes</td>
+</tr>
+<tr>
+<td>GET <code>/me</code></td>
+<td>Customer</td>
+<td>Read verified profile and roles</td>
+</tr>
+<tr>
+<td>PATCH <code>/me</code></td>
+<td>Customer</td>
+<td>Set display name</td>
+</tr>
+<tr>
+<td>GET <code>/me/saved</code></td>
+<td>Customer</td>
+<td>List saved events</td>
+</tr>
+<tr>
+<td>PUT <code>/me/saved/{eventId}</code></td>
+<td>Customer</td>
+<td>Set saved status</td>
+</tr>
+<tr>
+<td>GET <code>/me/plans</code></td>
+<td>Customer</td>
+<td>Resume owned and claimed plans</td>
+</tr>
+<tr>
+<td>POST <code>/plans</code></td>
+<td>Organiser</td>
+<td>Create plan with distinct seats and invitees</td>
+</tr>
+<tr>
+<td>GET <code>/plans/{planId}</code></td>
+<td>Member</td>
+<td>Read authorised plan projection</td>
+</tr>
+<tr>
+<td>POST <code>/plans/{planId}/link</code></td>
+<td>Organiser</td>
+<td>Issue or rotate the shared URL</td>
+</tr>
+<tr>
+<td>POST <code>/invitations/preview</code></td>
+<td>Public</td>
+<td>Exchange a secret for a limited preview</td>
+</tr>
+<tr>
+<td>POST <code>/invitations/claim</code></td>
+<td>Customer</td>
+<td>Claim only the matching verified membership</td>
+</tr>
+<tr>
+<td>PATCH <code>/plans/{planId}/vote</code></td>
+<td>Member</td>
+<td>Update own vote while planning</td>
+</tr>
+<tr>
+<td>PATCH <code>/plans/{planId}/members/{memberId}</code></td>
+<td>Organiser</td>
+<td>Resolve or change one assignment</td>
+</tr>
+<tr>
+<td>POST <code>/plans/{planId}/cancel</code></td>
+<td>Organiser</td>
+<td>Cancel an unpaid plan</td>
+</tr>
+<tr>
+<td>GET <code>/plans/{planId}/stream</code></td>
+<td>Member</td>
+<td>Stream plan invalidations</td>
+</tr>
+<tr>
+<td>POST <code>/quotes</code></td>
+<td>Organiser</td>
+<td>Validate selections and freeze price for up to 60 seconds</td>
+</tr>
+<tr>
+<td>POST <code>/holds</code></td>
+<td>Organiser</td>
+<td>Reserve every quoted seat or none</td>
+</tr>
+<tr>
+<td>GET <code>/me/holds</code></td>
+<td>Customer</td>
+<td>Recover unexpired holds before and after order creation</td>
+</tr>
+<tr>
+<td>GET <code>/holds/{holdId}</code></td>
+<td>Organiser</td>
+<td>Recover deadline using server time</td>
+</tr>
+<tr>
+<td>DELETE <code>/holds/{holdId}</code></td>
+<td>Organiser</td>
+<td>Release only seats still owned by hold</td>
+</tr>
+<tr>
+<td>POST <code>/orders</code></td>
+<td>Organiser</td>
+<td>Accept the quoted terms and create order</td>
+</tr>
+<tr>
+<td>GET <code>/orders/{orderId}</code></td>
+<td>Organiser</td>
+<td>Read order and payment outcome</td>
+</tr>
+<tr>
+<td>GET <code>/me/orders</code></td>
+<td>Customer</td>
+<td>Resume orders and payment holds</td>
+</tr>
+<tr>
+<td>GET <code>/orders/{orderId}/stream</code></td>
+<td>Organiser</td>
+<td>Stream order invalidations</td>
+</tr>
+<tr>
+<td>POST <code>/orders/{orderId}/attempts</code></td>
+<td>Organiser</td>
+<td>Begin or reconcile hosted checkout</td>
+</tr>
+<tr>
+<td>GET <code>/orders/{orderId}/attempts/{attemptId}</code></td>
+<td>Organiser</td>
+<td>Check attempt status before retry</td>
+</tr>
+<tr>
+<td>POST <code>/webhooks/chapa</code></td>
+<td>Provider</td>
+<td>Authenticate and persist provider envelope before acknowledgement</td>
+</tr>
+<tr>
+<td>POST <code>/orders/{orderId}/cancellations</code></td>
+<td>Organiser</td>
+<td>Request whole-order cancellation under saved terms</td>
+</tr>
+<tr>
+<td>GET <code>/me/tickets</code></td>
+<td>Customer</td>
+<td>List authorised tickets including revoked and used</td>
+</tr>
+<tr>
+<td>GET <code>/tickets/{ticketId}</code></td>
+<td>Customer</td>
+<td>Read own ticket</td>
+</tr>
+<tr>
+<td>GET <code>/tickets/{ticketId}/credential</code></td>
+<td>Customer</td>
+<td>Get valid admission credential with no-store</td>
+</tr>
+<tr>
+<td>POST <code>/gate/scans</code></td>
+<td>Scanner</td>
+<td>Atomically consume a valid admission</td>
+</tr>
+<tr>
+<td>POST <code>/ops/venues/{venueId}/layouts</code></td>
+<td>Venue staff</td>
+<td>Validate pre-uploaded venue manifest</td>
+</tr>
+<tr>
+<td>POST <code>/ops/layouts/{layoutId}/approve</code></td>
+<td>Venue staff</td>
+<td>Record survey sign-off</td>
+</tr>
+<tr>
+<td>POST <code>/ops/events</code></td>
+<td>Venue staff</td>
+<td>Create event</td>
+</tr>
+<tr>
+<td>POST <code>/ops/performances</code></td>
+<td>Venue staff</td>
+<td>Create performance with price tiers</td>
+</tr>
+<tr>
+<td>PATCH <code>/ops/performances/{performanceId}</code></td>
+<td>Venue staff</td>
+<td>Publish, pause, postpone or close sales</td>
+</tr>
+<tr>
+<td>POST <code>/ops/performances/{performanceId}/blocks</code></td>
+<td>Venue staff</td>
+<td>Block or unblock eligible seats</td>
+</tr>
+<tr>
+<td>GET <code>/ops/refunds</code></td>
+<td>Refund approver</td>
+<td>Review scoped requests</td>
+</tr>
+<tr>
+<td>POST <code>/ops/refunds/{refundId}/decision</code></td>
+<td>Refund approver</td>
+<td>Approve or deny with audit reason</td>
+</tr>
+</tbody>
+</table></div>
+</section>

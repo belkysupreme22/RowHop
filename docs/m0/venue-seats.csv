@@ -1,0 +1,7 @@
+venue,revision,external_key,section,tier,row,number,ordinal,aisle_segment,eye_x_m,eye_y_m,eye_z_m,yaw_deg,pitch_deg,obstruction,accessibility,companion_key,photo_id,preview,price_minor
+screen-one,demo-1,F6,centre,main,F,6,6,centre,-1.975,2.595,10.7,0,0,unknown,unknown,,,demo,35000
+screen-one,demo-1,F7,centre,main,F,7,7,centre,-1.185,2.595,10.7,0,0,unknown,unknown,,,demo,35000
+screen-one,demo-1,F8,centre,main,F,8,8,centre,-0.395,2.595,10.7,0,0,unknown,unknown,,,demo,35000
+addis-arena,demo-1,213-9-18,213,upper,9,18,18,south,-0.14965,15.128,63.72,0,0,unknown,unknown,,,demo,80000
+addis-arena,demo-1,213-9-19,213,upper,9,19,19,south,-0.70391,15.128,63.72,0,0,unknown,unknown,,,demo,80000
+addis-arena,demo-1,213-9-20,213,upper,9,20,20,south,-1.25817,15.128,63.72,0,0,unknown,unknown,,,demo,80000
