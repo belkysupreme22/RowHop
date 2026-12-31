@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 
 const paths = {
+  pause: "M9 6v12M15 6v12",
+  play: "M7 4l12 8-12 8Z",
   next: "M5 12h14m-6-6 6 6-6 6",
   back: "M19 12H5m6 6-6-6 6-6",
   heart: "M12 21 3 12C-2 5 7 0 12 6c5-6 14-1 9 6Z",

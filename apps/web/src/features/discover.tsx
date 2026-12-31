@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "./controls";
 import { HoldLinks } from "./hold-links";
 import { day, screenings, time } from "./schedule";
+import { useDeck } from "./use-deck";
 
 type Event = Model["Event"];
 export function Poster({ event }: { event: Event }) {
@@ -18,7 +19,7 @@ export function Poster({ event }: { event: Event }) {
 }
 export function Discover({ events }: { events: Event[] }) {
   const [kind, filter] = useState("all");
-  const [index, select] = useState(0);
+
   const [saved, save] = useState<string[]>([]);
   const [shows, setShows] = useState<Model["Show"][]>([]);
   const start = useRef(0);
@@ -38,11 +39,9 @@ export function Discover({ events }: { events: Event[] }) {
   const list = events.filter(
     (e) => kind === "all" || kind === e.kind || (kind === "saved" && saved.includes(e.id)),
   );
-  const current = list[index] ?? list[0];
+  const deck = useDeck(list);
+  const { current, step, index } = deck;
   const cinema = current?.kind === "cinema";
-  function step(by: number) {
-    select((i) => (i + by + list.length) % list.length);
-  }
   function like() {
     const next = saved.includes(current.id)
       ? saved.filter((id) => id !== current.id)
@@ -68,7 +67,7 @@ export function Discover({ events }: { events: Event[] }) {
               aria-pressed={kind === item}
               onClick={() => {
                 filter(item);
-                select(0);
+                deck.reset();
               }}
             >
               {item === "all" ? "All events" : item}
@@ -77,14 +76,27 @@ export function Discover({ events }: { events: Event[] }) {
         </div>
       </div>
       {current ? (
-        <article className="feature">
+        <article
+          className="feature"
+          onFocus={(e) => {
+            if (e.target.matches(":focus-visible")) deck.pause(true);
+          }}
+        >
           <div
             className="stack"
+            ref={deck.stack}
+            onPointerEnter={(e) => {
+              if (e.pointerType === "mouse") deck.over(true);
+            }}
+            onPointerLeave={() => deck.over(false)}
+            onTouchCancel={() => deck.touch(false)}
             onTouchStart={(e) => {
+              deck.touch(true);
               start.current = e.touches[0].clientX;
               moved.current = false;
             }}
             onTouchEnd={(e) => {
+              deck.touch(false);
               const dx = start.current - e.changedTouches[0].clientX;
               if (Math.abs(dx) > 35 && list.length > 1) {
                 moved.current = true;
@@ -92,6 +104,20 @@ export function Discover({ events }: { events: Event[] }) {
               }
             }}
           >
+            {list.length > 1 && (
+              <div className="under" aria-hidden="true">
+                <Poster event={list[(index + 1) % list.length]} />
+              </div>
+            )}
+            {deck.outgoing && (
+              <div
+                key={deck.outgoing.card.id}
+                aria-hidden="true"
+                className={deck.outgoing.direction > 0 ? "leaving" : "leaving right"}
+              >
+                <Poster event={deck.outgoing.card} />
+              </div>
+            )}
             <Link
               key={current.id}
               href={`/events/${current.id}`}
@@ -105,6 +131,16 @@ export function Discover({ events }: { events: Event[] }) {
             >
               <Poster event={current} />
             </Link>
+            {list.length > 1 && !deck.reduced && (
+              <button
+                className="autoplay"
+                type="button"
+                aria-label={deck.paused ? "Play posters" : "Pause posters"}
+                onClick={() => deck.pause(!deck.paused)}
+              >
+                <Icon name={deck.paused ? "play" : "pause"} />
+              </button>
+            )}
             <button
               className="fav"
               type="button"
@@ -128,7 +164,7 @@ export function Discover({ events }: { events: Event[] }) {
                     type="button"
                     aria-label={`Show ${event.title}`}
                     aria-pressed={event.id === current.id}
-                    onClick={() => select(i)}
+                    onClick={() => step(i - index)}
                   />
                 ))}
                 <button type="button" aria-label="Next poster" onClick={() => step(1)}>
@@ -136,7 +172,7 @@ export function Discover({ events }: { events: Event[] }) {
                 </button>
               </div>
             )}
-            <div aria-live="polite">
+            <div aria-live={deck.playing ? "off" : "polite"}>
               <small>{cinema ? "1h 52m · Screen One" : "League fixture · Addis Arena"}</small>
               <h2>{current.title}</h2>
               <div className="tags">
