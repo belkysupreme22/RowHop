@@ -3,15 +3,18 @@
   "type": "module",
   "name": "@rowhop/web",
   "scripts": {
-    "build": "farm build",
-    "dev": "farm dev",
+    "build": "node viewer/build.mjs && farm build",
+    "dev": "node viewer/build.mjs && farm dev",
     "start": "node .farm/.output/server/index.mjs"
   },
   "dependencies": {
+    "@farm.js/cli": "0.2.20",
+    "@farm.js/core": "0.2.20",
+    "@fontsource-variable/dm-sans": "6.0.1",
     "@rowhop/contracts": "workspace:*",
+    "esbuild": "0.25.12",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "@farm.js/cli": "0.2.20",
-    "@farm.js/core": "0.2.20"
+    "three": "0.180.0"
   }
 }

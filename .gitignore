@@ -8,3 +8,4 @@ dist/
 .DS_Store
 *.tsbuildinfo
 apps/web/src/farm.d.ts
+apps/web/public/cinema/
