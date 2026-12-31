@@ -16,9 +16,9 @@ export function Sessions({
   const dates = [...new Set(shows.map(day))];
   return (
     <div className="sessions">
-      <h3>
+      <h2>
         Showtimes <small>Addis Ababa</small>
-      </h3>
+      </h2>
       <div className="days">
         {dates.map((date) => {
           const options = shows.filter((s) => day(s) === date);
@@ -126,7 +126,7 @@ export function MapView({
                       <button
                         type="button"
                         key={s.id}
-                        aria-label={`Seat ${s.label} · ${s.status}`}
+                        aria-label={`Row ${s.label[0]} · Seat ${s.label.slice(1)} · ${s.status}`}
                         disabled={s.status !== "available"}
                         aria-pressed={chosen}
                         onClick={() => pick(s.id)}

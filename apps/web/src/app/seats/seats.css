@@ -1,7 +1,7 @@
 .booking{max-width:940px;margin:auto}
 .booking-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:6%;align-items:start}
 .bar,.line,.paybar,.pills,.days,.seatrow,.legend{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.bar h1,.booking h3,.receipt h3{font-size:18px;letter-spacing:-.5px;margin:12px 0}
+.bar h1,.booking h2,.booking h3,.receipt h3{font-size:18px;letter-spacing:-.5px;margin:12px 0}
 .topbar{padding-bottom:16px}.topbar span{font-weight:600;color:#ccc;font-size:13px}
 .topbar a,.topbar button{display:grid;place-items:center;border-radius:50%;width:42px;height:42px;padding:0;background:#262728}
 .text{font-size:14px;background:none;padding:4px 0;color:var(--gold)}
@@ -45,6 +45,6 @@ body:has(.booking) header,body:has(.booking) footer{display:none}
 body:has(.booking) main{padding:12px 0}
 .booking{max-width:480px}.booking-grid{display:block}.topbar{padding-bottom:0}
 .seatrow button{height:clamp(32px,9vw,42px)}.summary>.bar{border-top:1px solid #343536;padding-top:8px}.sessions{margin:8px 0}
-.sessions h3{margin:6px 0}.paybar{position:sticky;bottom:0;background:#161718;padding:13px 0 calc(13px + env(safe-area-inset-bottom));margin-top:6px}
+.sessions h2{margin:6px 0}.paybar{position:sticky;bottom:0;background:#161718;padding:13px 0 calc(13px + env(safe-area-inset-bottom));margin-top:6px}
 }
 .days button{white-space:nowrap;min-width:69px}.days{scroll-snap-type:x proximity}.days button{scroll-snap-align:start}
