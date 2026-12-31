@@ -32,7 +32,11 @@ export function Social({ invitation }: { invitation?: string }) {
   async function start(provider: Provider) {
     setBusy(true);
     try {
-      const target = invitation ? "/join" : "/tickets";
+      const target = invitation
+        ? "/join"
+        : location.pathname === "/seats"
+          ? "/seats?resume=1"
+          : "/tickets";
       const response = await fetch("/api/auth/sign-in/social", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

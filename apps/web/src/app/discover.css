@@ -43,3 +43,9 @@ h3{font-size:20px;letter-spacing:-.7px;margin:32px 0 14px}
 .tags{justify-content:center}.feature h2{font-size:28px;line-height:1.1}.feature p{font-size:14px;max-width:340px;margin:12px auto}.actions{margin-top:16px}.times a{padding:12px 8px;text-align:center}.times strong{font-size:18px}.times span{font-size:11px}.coming{gap:12px}.still{aspect-ratio:1.35}.coming small{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .picker{margin:0;padding:0;border:0}
+@media(max-width:680px){
+.browsebar{justify-content:stretch;grid-template-columns:1fr}.tabs button{flex:auto;padding:8px 6px}
+article:not(.feature){margin-top:0}article:not(.feature) .poster{max-width:280px;margin-bottom:16px}
+article:not(.feature) section .row{margin:0;padding:10px 0}article:not(.feature) section .row+.row{border-top:0}
+article:not(.feature) section .primary{margin:16px 0 4px}
+}

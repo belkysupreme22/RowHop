@@ -1,0 +1,50 @@
+.booking{max-width:940px;margin:auto}
+.booking-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:6%;align-items:start}
+.bar,.line,.paybar,.pills,.days,.seatrow,.legend{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bar h1,.booking h3,.receipt h3{font-size:18px;letter-spacing:-.5px;margin:12px 0}
+.topbar{padding-bottom:16px}.topbar span{font-weight:600;color:#ccc;font-size:13px}
+.topbar a,.topbar button{display:grid;place-items:center;border-radius:50%;width:42px;height:42px;padding:0;background:#262728}
+.text{font-size:14px;background:none;padding:4px 0;color:var(--gold)}
+.screen{display:block;width:95%;margin:-10px auto 0}
+.chairmap{padding:0 6px}
+.seatrow{gap:1px;display:grid;grid-template-columns:18px repeat(8,1fr)}
+.seatrow small{color:#ccc;font-size:12px}
+.seatrow button{border-radius:0;background:none;min-width:0;min-height:0;padding:0;height:clamp(36px,5vw,49px);color:#161718}
+.seatrow button span{display:grid;place-items:center;position:relative;width:72%;aspect-ratio:1.13;background:#f6f6f2;border-radius:21% 21% 18% 18%;box-shadow:inset 0 -4px 0 #151617;color:#141516;font-size:12px;font-weight:800}
+.seatrow span:after{content:"";position:absolute;inset:40% -13% -6%;border:3px solid #f6f6f2;border-top:none;border-radius:0 0 6px 6px}
+.seatrow button[aria-pressed=true] span{background:var(--gold)}
+.seatrow button[aria-pressed=true] span:after{border-color:var(--gold)}
+.seatrow button:disabled{opacity:.19}
+.full{overflow-x:auto;padding:0 0 8px}.full .seatrow{grid-template-columns:16px repeat(16,minmax(26px,1fr));min-width:478px}
+.full .seatrow button{height:30px}.full .seatrow button:nth-child(6),.full .seatrow button:nth-child(14){margin-left:6px}
+.full .seatrow button span{font-size:10px;box-shadow:inset 0 -2px #151617}
+.full .seatrow span:after{border-width:2px}
+.legend{justify-content:center;gap:20px;color:#d6d6d6;font-size:12px;margin:18px 0}
+.legend span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:white;margin-right:6px}
+.legend span:nth-child(2):before{background:#505153}.legend span:last-child:before{background:var(--gold)}
+.seatlist{display:grid;grid-template-columns:1fr 1fr;max-height:380px;overflow:auto;gap:6px;padding:5px}
+.seatlist button{padding:8px;font-size:12px}
+.summary{font-size:14px}.sessions small{font-size:12px;color:#aaa;font-weight:500;margin-left:6px}
+.days{overflow:auto;justify-content:start;scrollbar-width:thin;padding:4px 0 10px}
+.days button,.pills button{background:transparent;border:1px solid #444549;padding:8px 10px;font-size:13px;flex:1}
+.days button{display:grid;gap:1px;font-weight:500;font-size:11px;min-width:64px}
+.days b{font-size:15px}
+.pills button[aria-pressed=true],.days button[aria-pressed=true]{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+.sessions{margin:20px 0}.line{border-bottom:1px solid #373839;padding:12px 0}
+.paybar{padding:18px 0;margin-top:15px;border-top:1px dashed #454648;gap:14px}
+.paybar small,.paybar strong{display:block}.paybar small{font-size:12px;color:#dbdbdb}.paybar strong{font-size:18px}
+.paybar .primary{margin:0;width:58%;gap:10px}
+.preview iframe{width:100%;aspect-ratio:1.6;border:none;border-radius:18px;display:block}
+.preview iframe.split{aspect-ratio:1}
+.preview p{margin:0 0 12px;font-size:13px}.pills{margin-bottom:14px;flex-wrap:wrap}
+.enlarged{position:fixed;inset:0;background:#161718;z-index:6;padding:16px;overflow:auto}
+.enlarged iframe,.enlarged iframe.split{height:calc(100dvh - 230px);min-height:240px}
+.receipt h3{background:#262729;padding:16px;border-radius:18px;color:var(--gold)}.receipt .row{margin:0;border-top:0}
+@media(max-width:760px){
+body:has(.booking) header,body:has(.booking) footer{display:none}
+body:has(.booking) main{padding:12px 0}
+.booking{max-width:480px}.booking-grid{display:block}.topbar{padding-bottom:0}
+.seatrow button{height:clamp(32px,9vw,42px)}.summary>.bar{border-top:1px solid #343536;padding-top:8px}.sessions{margin:8px 0}
+.sessions h3{margin:6px 0}.paybar{position:sticky;bottom:0;background:#161718;padding:13px 0 calc(13px + env(safe-area-inset-bottom));margin-top:6px}
+}
+.days button{white-space:nowrap;min-width:69px}.days{scroll-snap-type:x proximity}.days button{scroll-snap-align:start}
