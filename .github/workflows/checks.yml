@@ -21,6 +21,7 @@ jobs:
       - run: |
           source infra/local.sh
           node --import tsx tests/staging.ts
+          node --import tsx tests/cinema.ts
           node --import tsx tests/staff.ts
           node --import tsx tests/social.ts
           pnpm e2e

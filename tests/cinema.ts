@@ -1,0 +1,125 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { setTimeout as wait } from "node:timers/promises";
+import { betterAuth } from "better-auth";
+import { testUtils } from "better-auth/plugins";
+import { customers, origin } from "../apps/api/src/auth";
+import { pool, transaction } from "../packages/db/src";
+
+assert.equal(process.env.ROWHOP_ENV, "sandbox");
+assert.equal(new URL(origin).hostname, "127.0.0.1");
+const { test } = await betterAuth({ ...customers.options, plugins: [testUtils()] }).$context;
+const show = randomUUID(),
+  users: string[] = [];
+const base = `${origin}/api/v1`;
+const path = `/performances/${show}/inventory`;
+const inventory = async () => (await fetch(base + path)).json();
+async function buyer() {
+  const user = await test.saveUser(
+    test.createUser({ email: `${randomUUID()}@example.com`, emailVerified: true }),
+  );
+  users.push(user.id);
+  const { headers } = await test.login({ userId: user.id });
+  return async (
+    route: string,
+    body?: object,
+    key = randomUUID(),
+    method = body ? "POST" : "GET",
+  ) => {
+    const h = new Headers(headers);
+    h.set("origin", origin);
+    h.set("idempotency-key", key);
+    h.set("content-type", "application/json");
+    const r = await fetch(base + route, {
+      method,
+      headers: h,
+      body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(15000),
+    });
+    return { status: r.status, data: r.status === 204 ? null : await r.json() };
+  };
+}
+try {
+  await transaction(async (db) => {
+    await db.query(
+      `insert into performance(id,event_id,layout_id,starts_at,sales_close)
+select $1,event_id,layout_id,now()+interval '1 year',now()+interval '1 day' from performance where sales_close>now() limit 1`,
+      [show],
+    );
+    await db.query(
+      `insert into performance_seat(performance_id,id,label,price,status)
+select $1,id,label,price,'available' from performance_seat where performance_id=(select performance_id from performance_seat limit 1)`,
+      [show],
+    );
+  });
+  const snapshot = await inventory();
+  assert.equal(snapshot.seats.length, 160);
+  const seats = snapshot.seats.slice(86, 89).map((s: { id: string }) => s.id);
+  const clients = await Promise.all(Array.from({ length: 100 }, buyer));
+  const price = (i: number, seatIds = seats) =>
+    clients[i]("/quotes", { performanceId: show, seatIds });
+  const quotes = await Promise.all(clients.map((_, i) => price(i)));
+  assert.equal(quotes.filter((q) => q.status === 201 && q.data.totalMinor === 105000).length, 100);
+  const keys = clients.map(() => randomUUID());
+  const run = (i: number) => clients[i]("/holds", { quoteId: quotes[i].data.id }, keys[i]);
+  const start = performance.now();
+  const attempts = await Promise.all(clients.map((_, i) => run(i)));
+  const winners = attempts.filter((a) => a.status === 201);
+  const conflicts = attempts.filter((a) => a.status === 409 && a.data.conflicts?.length === 3);
+  console.log(
+    "100 simultaneous holds",
+    winners.length,
+    "won",
+    conflicts.length,
+    "conflicts",
+    Math.round(performance.now() - start),
+    "ms",
+  );
+  assert.equal(winners.length, 1);
+  assert.equal(conflicts.length, 99);
+  const winner = attempts.indexOf(winners[0]),
+    other = (winner + 1) % 100;
+  const hold = winners[0].data;
+  assert.equal((await run(winner)).data.id, hold.id);
+  assert.equal((await clients[other](`/holds/${hold.id}`)).status, 404);
+  assert.equal(
+    (await clients[other](`/holds/${hold.id}`, undefined, randomUUID(), "DELETE")).status,
+    404,
+  );
+  assert.equal((await price(other, [seats[0], snapshot.seats[90].id])).status, 409);
+  assert.equal(
+    (await inventory()).seats.filter((s: { status: string }) => s.status === "held").length,
+    3,
+  );
+  await pool.query("update seat_hold set expires_at=now()-interval '1 second' where id=$1", [
+    hold.id,
+  ]);
+  const next = await run(other);
+  assert.equal(next.status, 201);
+  await clients[winner](`/holds/${hold.id}`, undefined, randomUUID(), "DELETE");
+  assert.equal((await clients[other](`/holds/${next.data.id}`)).data.state, "active");
+  await pool.query("update seat_hold set expires_at=now()-interval '1 second' where id=$1", [
+    next.data.id,
+  ]);
+  for (let i = 0; i < 20 && (await inventory()).revision < 4; i++) await wait(500);
+  const final = await inventory();
+  assert.equal(final.revision, 4);
+  assert.ok(final.seats.every((s: { status: string }) => s.status === "available"));
+  await pool.query("update quote set expires_at=now()-interval '1 second' where id=$1", [
+    quotes[(other + 1) % 100].data.id,
+  ]);
+  assert.equal((await run((other + 1) % 100)).status, 410);
+  console.log(
+    "Ownership, partial conflict, replay, takeover, stale release, worker expiry and stale quote passed",
+  );
+} finally {
+  await transaction(async (db) => {
+    await db.query("delete from performance_seat where performance_id=$1", [show]);
+    await db.query("delete from seat_hold where performance_id=$1", [show]);
+    await db.query("delete from quote where performance_id=$1", [show]);
+    await db.query("delete from performance where id=$1", [show]);
+    await db.query("delete from outbox_event where resource_id=$1", [show]);
+    await db.query('delete from "user" where id=any($1)', [users]);
+  });
+  await pool.end();
+}
