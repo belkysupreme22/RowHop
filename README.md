@@ -1,8 +1,8 @@
 # RowHop
 
-Responsive cinema and football booking for Addis Ababa. M1 is a local sandbox for public discovery, tab-scoped party and seat preferences, customer authentication, invitation claims and a private wallet shell. No real seats, money or tickets change hands.
+Responsive cinema and football booking for Addis Ababa. M2 supports cinema discovery, an interactive auditorium, customer sign-in and temporary holds in a local sandbox. Football is a discovery preview. No real seats, money or tickets change hands.
 
-[Architecture](docs/m0/01-architecture.md) · [Data model](docs/m0/02-data-model.md) · [Target API](docs/m0/openapi.yaml) · [Milestone handoff](docs/M1.md) · [Social sign-in](docs/social.md)
+[Architecture](docs/m0/01-architecture.md) · [Data model](docs/m0/02-data-model.md) · [Target API](docs/m0/openapi.yaml) · [M1 foundation](docs/M1.md) · [M2 cinema](docs/M2.md) · [Social sign-in](docs/social.md)
 
 ## Start a sandbox
 
@@ -15,7 +15,7 @@ sh infra/build.sh
 docker compose up -d --wait --wait-timeout 120
 ```
 
-Open [RowHop](http://127.0.0.1:4810). Pick an event, change party size and seat preference, save the draft and sign in using organiser@example.com. Read the code in the [local inbox](http://127.0.0.1:4811). All sandbox email stays in Mailpit. Anyone with local inbox access can see the codes. Keep every service bound to loopback.
+Open [RowHop](http://127.0.0.1:4810). Pick an event, change party size and seat preference, save the draft and sign in using organiser@example.com. For the cinema journey, choose Umbra, set three tickets, select a screening, preview F8, compare and continue. Read the code in the [local inbox](http://127.0.0.1:4811). All sandbox email stays in Mailpit. Anyone with local inbox access can see the codes. Keep every service bound to loopback.
 
 For a guest test, open a separate browser profile. The seed invites sara@example.com. Run the following locally to copy the private link on macOS. The invitation lasts seven days after first seeding.
 
@@ -35,9 +35,12 @@ pnpm lint && pnpm typecheck && pnpm test
 pnpm exec playwright-core install chromium
 source infra/local.sh
 node --import tsx tests/staging.ts
+node --import tsx tests/cinema.ts
 node --import tsx tests/staff.ts
 node --import tsx tests/social.ts
 pnpm e2e
+node --import tsx tests/seat-flow.ts
+node --import tsx tests/posters.ts
 ```
 
 The integration suite requires the isolated sandbox. It uses a disposable operator, creates customer sessions and claims the seeded invitation. Never point it at a shared or live database. Set CHROME to an existing Chromium executable to skip browser installation.
