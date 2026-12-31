@@ -2,7 +2,9 @@ import { pool, required } from "@rowhop/db";
 import { betterAuth } from "better-auth";
 import { emailOTP, twoFactor } from "better-auth/plugins";
 
+import { socialProviders } from "./providers";
 export const origin = required("ORIGIN");
+export const providers = socialProviders(origin, process.env);
 const common = {
   database: pool,
   baseURL: origin,
@@ -12,6 +14,13 @@ const common = {
 export const customers = betterAuth({
   ...common,
   secret: required("AUTH_SECRET"),
+  socialProviders: providers,
+  trustedOrigins: providers.apple ? [origin, "https://appleid.apple.com"] : [origin],
+  account: {
+    encryptOAuthTokens: true,
+    accountLinking: { enabled: true, requireLocalEmailVerified: true, allowDifferentEmails: false },
+  },
+  onAPIError: { errorURL: `${origin}/login?failed=1` },
   plugins: [
     emailOTP({
       expiresIn: 300,

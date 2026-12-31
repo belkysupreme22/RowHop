@@ -4,7 +4,7 @@ import { HttpException, Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { toNodeHandler } from "better-auth/node";
 import { json, type NextFunction, type Request, type Response } from "express";
-import { customers, staff } from "./auth";
+import { customers, providers, staff } from "./auth";
 import { Routes } from "./routes";
 import { Streams } from "./streams";
 
@@ -17,6 +17,7 @@ const publicPaths = new Set([
   "/api/auth/email-otp/send-verification-otp",
   "/api/auth/sign-in/email-otp",
   "/api/auth/sign-out",
+  "/api/auth/sign-in/social",
 ]);
 const staffPaths = new Set([
   "/api/staff-auth/sign-in/email",
@@ -29,6 +30,13 @@ app.use((req: Request, res: Response, next: NextFunction) => {
     "Cache-Control": "private, no-store",
     "X-Robots-Tag": "noindex",
   });
+  if (req.method === "GET" && req.path === "/api/auth/providers")
+    return res.json(Object.keys(providers));
+  if (
+    (req.method === "GET" || req.method === "POST") &&
+    Object.keys(providers).some((provider) => req.path === `/api/auth/callback/${provider}`)
+  )
+    return customerHandler(req, res);
   if (req.method === "POST" && publicPaths.has(req.path)) return customerHandler(req, res);
   if (req.method === "POST" && staffPaths.has(req.path)) return staffHandler(req, res);
   next();

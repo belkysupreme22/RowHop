@@ -3,6 +3,7 @@ import { Link } from "@farm.js/core";
 import { client, type Model } from "@rowhop/contracts";
 import { useEffect, useState } from "react";
 import { readDraft } from "./draft";
+import { resumeInvite, Social } from "./social";
 
 async function post(path: string, body: object) {
   const result = await fetch(`/api/auth/${path}`, {
@@ -12,7 +13,7 @@ async function post(path: string, body: object) {
   });
   if (!result.ok) throw Error();
 }
-export function Login({ onSuccess }: { onSuccess?: () => void }) {
+export function Login({ onSuccess, invitation }: { onSuccess?: () => void; invitation?: string }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   const [email, setEmail] = useState("");
@@ -50,6 +51,7 @@ export function Login({ onSuccess }: { onSuccess?: () => void }) {
       }}
     >
       <h1>{sent ? "Check your email" : "Sign in"}</h1>
+      {!sent && <Social invitation={invitation} />}
       <p>{sent ? `Enter the six digits sent to ${email}.` : "Get a one-time code to continue."}</p>
       {sent ? (
         <label>
@@ -102,9 +104,11 @@ export function Private({ join = false }: { join?: boolean }) {
   const [title, setTitle] = useState("");
   const [token, setToken] = useState("");
   useEffect(() => {
-    if (join && location.hash) {
-      setToken(location.hash.slice(1));
-      history.replaceState(null, "", "/join");
+    if (join) {
+      const returning = resumeInvite();
+      const value = location.hash.slice(1) || returning;
+      if (value) setToken(value);
+      if (location.hash) history.replaceState(null, "", "/join");
     }
     const reload = (e: PageTransitionEvent) => {
       if (e.persisted) location.reload();
@@ -145,6 +149,7 @@ export function Private({ join = false }: { join?: boolean }) {
   if (!profile)
     return join ? (
       <Login
+        invitation={token}
         onSuccess={() =>
           client()
             .GET("/me")
