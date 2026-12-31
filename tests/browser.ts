@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { setTimeout as wait } from "node:timers/promises";
 import { AxeBuilder } from "@axe-core/playwright";
 import { chromium, type Page } from "playwright-core";
 
@@ -22,9 +23,18 @@ async function device(width: number) {
 }
 async function login(page: Page, email: string) {
   await page.getByLabel("Email address").fill(email);
-  const response = page.waitForResponse((r) => r.url().endsWith("/send-verification-otp"));
-  await page.getByText("Send code").click();
-  const sent = await response;
+  const send = async () => {
+    const response = page.waitForResponse((r) => r.url().endsWith("/send-verification-otp"));
+    await page.getByText("Send code").click();
+    return response;
+  };
+  let sent = await send();
+  if (sent.status() === 429) {
+    const seconds = Number(sent.headers()["x-retry-after"] ?? 60);
+    assert.ok(seconds >= 0 && seconds <= 60);
+    await wait((seconds + 1) * 1000);
+    sent = await send();
+  }
   assert.equal(sent.status(), 200);
   await page.getByLabel("Verification code").waitFor();
   console.log("Read inbox");
