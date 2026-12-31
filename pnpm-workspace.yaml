@@ -6,3 +6,4 @@ allowBuilds:
   esbuild: true
   '@nestjs/core': false
   sharp: true
+verifyDepsBeforeRun: false

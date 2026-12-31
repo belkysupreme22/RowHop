@@ -9,46 +9,46 @@ importers:
   .:
     devDependencies:
       '@apidevtools/swagger-parser':
-        specifier: latest
+        specifier: 13.1.1
         version: 13.1.1(openapi-types@13.1.1)
       '@axe-core/playwright':
-        specifier: latest
+        specifier: 4.14.1
         version: 4.14.1(playwright-core@1.66.1)
       '@biomejs/biome':
-        specifier: latest
+        specifier: 2.6.12
         version: 2.6.12
       '@types/express':
-        specifier: latest
+        specifier: 5.0.6
         version: 5.0.6
       '@types/node':
-        specifier: latest
+        specifier: 26.6.12
         version: 26.6.12
       '@types/pg':
-        specifier: latest
+        specifier: 8.23.1
         version: 8.23.1
       '@types/react':
-        specifier: latest
+        specifier: 19.3.4
         version: 19.3.4
       '@types/react-dom':
-        specifier: latest
+        specifier: 19.3.0
         version: 19.3.0(@types/react@19.3.4)
       ajv:
-        specifier: latest
+        specifier: 8.21.0
         version: 8.21.0
       ajv-formats:
-        specifier: latest
+        specifier: 3.0.1
         version: 3.0.1(ajv@8.21.0)
       drizzle-kit:
-        specifier: latest
+        specifier: 0.31.11
         version: 0.31.11
       openapi-typescript:
-        specifier: latest
+        specifier: 7.13.0
         version: 7.13.0(typescript@5.9.3)
       playwright-core:
-        specifier: latest
+        specifier: 1.66.1
         version: 1.66.1
       tsx:
-        specifier: latest
+        specifier: 4.23.18
         version: 4.23.18
       typescript:
         specifier: ~5.9.3
@@ -57,13 +57,13 @@ importers:
   apps/api:
     dependencies:
       '@nestjs/common':
-        specifier: latest
+        specifier: 12.8.0
         version: 12.8.0(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2)
       '@nestjs/core':
-        specifier: latest
+        specifier: 12.8.0
         version: 12.8.0(@nestjs/common@12.8.0(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/platform-express@12.8.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/platform-express':
-        specifier: latest
+        specifier: 12.8.0
         version: 12.8.0(@nestjs/common@12.8.0(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/core@12.8.0)(rxjs@7.8.2)(supports-color@10.2.2)
       '@rowhop/contracts':
         specifier: workspace:*
@@ -75,16 +75,19 @@ importers:
         specifier: workspace:*
         version: link:../../packages/domain
       better-auth:
-        specifier: latest
+        specifier: 1.7.32
         version: 1.7.32(@opentelemetry/api@1.9.1)(@types/react@19.3.4)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.10)(pg@8.23.1))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       express:
-        specifier: latest
+        specifier: 5.3.0
         version: 5.3.0(supports-color@10.2.2)
+      otplib:
+        specifier: ^13.6.0
+        version: 13.6.0
       reflect-metadata:
-        specifier: latest
+        specifier: 0.2.2
         version: 0.2.2
       rxjs:
-        specifier: latest
+        specifier: 7.8.2
         version: 7.8.2
 
   apps/web:
@@ -114,16 +117,16 @@ importers:
   packages/contracts:
     dependencies:
       openapi-fetch:
-        specifier: latest
+        specifier: 0.17.0
         version: 0.17.0
 
   packages/db:
     dependencies:
       drizzle-orm:
-        specifier: latest
+        specifier: 0.45.4
         version: 0.45.4(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.10)(pg@8.23.1)
       pg:
-        specifier: latest
+        specifier: 8.23.1
         version: 8.23.1
 
   packages/domain: {}
@@ -1083,6 +1086,24 @@ packages:
     resolution: {integrity: sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q==}
     engines: {node: '>=8.0.0'}
 
+  '@otplib/core@13.6.0':
+    resolution: {integrity: sha512-TL6/FKKzR55Vr7zo3YGFtPMCSV3SpYPtuvE3T1XcwjFczD9pHU4dYYQBl0AcNvGcqAt4/fPqhZEFfB2OBcnlPA==}
+
+  '@otplib/hotp@13.6.0':
+    resolution: {integrity: sha512-oPpaQBkAYjBxAs+FWdGNumsEwWJhIZVcsv0vEi+w4OzzLQ6UDZ2qXZNSeF9NljTj6/8d4e1Z4o6RgJa3aIxAOA==}
+
+  '@otplib/plugin-base32-scure@13.6.0':
+    resolution: {integrity: sha512-s6uMbj4MBebvAPnBns1y2RhQ765/U04qHlZmFLV02dlD1S06pU46g/7tHX0vkCx5Pnty723loXto/PM5gFEEdg==}
+
+  '@otplib/plugin-crypto-noble@13.6.0':
+    resolution: {integrity: sha512-m/8mOhtIhsr4zLtb9MlLI6+w7ZNiKSFnT8Dv7eHR9TCyf2Sxva5e+MbV0wONmF7ZLuvo9F3DtzfPjc748PhJcw==}
+
+  '@otplib/totp@13.6.0':
+    resolution: {integrity: sha512-bMlq0MaUaQE3lOSH352Mrzcwpau5pMf7pMLROS+llk2evpC/sE7SHl9ajBl+PiPnGGb6LGYEjDvKqX8caXkGdw==}
+
+  '@otplib/uri@13.6.0':
+    resolution: {integrity: sha512-CiLFMONTpCi3ara6yQQX3nlpYhafCALKJweA7+7Z+aDkRrW3QmD5a/9thKmQ0cGp2W70AMG/6BSTy82h74LHRw==}
+
   '@oxc-project/types@0.160.0':
     resolution: {integrity: sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA==}
 
@@ -1199,6 +1220,9 @@ packages:
 
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
+
+  '@scure/base@2.5.1':
+    resolution: {integrity: sha512-pi38Cjk4fPUzffos11L3gf7w5WQMcY1PUG96T7FNb7OOdUxpvJaKg/SCSU/O8xaDqoJdcfDj1w3bz75wYW6fqQ==}
 
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
@@ -2079,6 +2103,9 @@ packages:
     hasBin: true
     peerDependencies:
       typescript: ^5.x
+
+  otplib@13.6.0:
+    resolution: {integrity: sha512-PCx6+14PYndCRk0G3JuJHmlExzENs43gafqMUVmSFmzMbEweVhBiYcBCL8B32ZMEDPZA4OsMxFEeAob1H+YFZg==}
 
   parse-json@8.3.0:
     resolution: {integrity: sha512-ybiGyvspI+fAoRQbIPRddCcSTV9/LsJbf0e/S85VLowVGzRmokfneg2kwVW/KU5rOXrPSbF1qAKPMgNTqqROQQ==}
@@ -3354,6 +3381,33 @@ snapshots:
 
   '@opentelemetry/api@1.9.1': {}
 
+  '@otplib/core@13.6.0': {}
+
+  '@otplib/hotp@13.6.0':
+    dependencies:
+      '@otplib/core': 13.6.0
+      '@otplib/uri': 13.6.0
+
+  '@otplib/plugin-base32-scure@13.6.0':
+    dependencies:
+      '@otplib/core': 13.6.0
+      '@scure/base': 2.5.1
+
+  '@otplib/plugin-crypto-noble@13.6.0':
+    dependencies:
+      '@noble/hashes': 2.5.1
+      '@otplib/core': 13.6.0
+
+  '@otplib/totp@13.6.0':
+    dependencies:
+      '@otplib/core': 13.6.0
+      '@otplib/hotp': 13.6.0
+      '@otplib/uri': 13.6.0
+
+  '@otplib/uri@13.6.0':
+    dependencies:
+      '@otplib/core': 13.6.0
+
   '@oxc-project/types@0.160.0': {}
 
   '@redocly/ajv@8.11.2':
@@ -3430,6 +3484,8 @@ snapshots:
     optional: true
 
   '@rolldown/pluginutils@1.1.2': {}
+
+  '@scure/base@2.5.1': {}
 
   '@standard-schema/spec@1.1.0': {}
 
@@ -4188,6 +4244,15 @@ snapshots:
       supports-color: 10.2.2
       typescript: 5.9.3
       yargs-parser: 21.1.1
+
+  otplib@13.6.0:
+    dependencies:
+      '@otplib/core': 13.6.0
+      '@otplib/hotp': 13.6.0
+      '@otplib/plugin-base32-scure': 13.6.0
+      '@otplib/plugin-crypto-noble': 13.6.0
+      '@otplib/totp': 13.6.0
+      '@otplib/uri': 13.6.0
 
   parse-json@8.3.0:
     dependencies:

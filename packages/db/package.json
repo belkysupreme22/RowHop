@@ -4,7 +4,7 @@
   "name": "@rowhop/db",
   "exports": "./src/index.ts",
   "dependencies": {
-    "drizzle-orm": "latest",
-    "pg": "latest"
+    "drizzle-orm": "0.45.4",
+    "pg": "8.23.1"
   }
 }

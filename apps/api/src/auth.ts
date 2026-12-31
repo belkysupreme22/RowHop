@@ -1,0 +1,52 @@
+import { pool, required } from "@rowhop/db";
+import { betterAuth } from "better-auth";
+import { emailOTP, twoFactor } from "better-auth/plugins";
+
+export const origin = required("ORIGIN");
+const common = {
+  database: pool,
+  baseURL: origin,
+  rateLimit: { enabled: true, storage: "database" as const },
+  trustedOrigins: [origin],
+};
+export const customers = betterAuth({
+  ...common,
+  secret: required("AUTH_SECRET"),
+  plugins: [
+    emailOTP({
+      expiresIn: 300,
+      allowedAttempts: 4,
+      storeOTP: "hashed",
+      async sendVerificationOTP({ email, otp }) {
+        if (required("ROWHOP_ENV") !== "sandbox") throw Error("Configure live delivery first");
+        const result = await fetch(required("MAIL_URL") + "/api/v1/send", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            From: { Email: "tickets@rowhop.example" },
+            To: [{ Email: email }],
+            Subject: "Sign in to RowHop",
+            Text: `Your RowHop code is ${otp}. It expires in five minutes.`,
+          }),
+          signal: AbortSignal.timeout(4000),
+        });
+        if (!result.ok) throw Error("Mailbox unavailable");
+      },
+    }),
+  ],
+});
+export function staffIdentity(provisioning = false) {
+  return betterAuth({
+    ...common,
+    secret: required("STAFF_SECRET"),
+    basePath: "/api/staff-auth",
+    advanced: { cookiePrefix: "rowhop-staff" },
+    user: { modelName: "staffUser" },
+    account: { modelName: "staffAccount" },
+    verification: { modelName: "staffVerification" },
+    session: { modelName: "staffSession", expiresIn: 3600 },
+    emailAndPassword: { enabled: true, disableSignUp: !provisioning },
+    plugins: [twoFactor({ issuer: "RowHop Operations" })],
+  });
+}
+export const staff = staffIdentity();
