@@ -9,3 +9,4 @@ dist/
 *.tsbuildinfo
 apps/web/src/farm.d.ts
 apps/web/public/cinema/
+apps/web/public/stadium/

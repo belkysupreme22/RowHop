@@ -19,6 +19,7 @@ ENV NODE_ENV=production
 CMD ["node","--import","tsx","apps/api/src/main.ts"]
 
 FROM deps AS build
+COPY packages/domain/src/stadium.ts packages/domain/src/stadium.ts
 COPY packages/contracts packages/contracts
 COPY apps/web apps/web
 RUN pnpm build
