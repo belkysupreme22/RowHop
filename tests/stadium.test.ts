@@ -17,3 +17,24 @@ test("all stadium seats have stable labels, prices and camera positions", () => 
     assert.equal(seat.z, 63.72);
   }
 });
+
+import { options } from "../packages/domain/src/blocks";
+
+test("a group is recommended in one stadium row at its section price", () => {
+  const seats = stadiumSeats()
+    .filter((s) => s.label.startsWith("213-"))
+    .map((s) => ({ ...s, priceMinor: s.price }));
+  const central = options(seats, 3)[0];
+  assert.equal(central.totalMinor, 240000);
+  assert.deepEqual(
+    central.seatIds.map((id) => seats.find((s) => s.id === id)?.label),
+    ["213-9-18", "213-9-19", "213-9-20"],
+  );
+  assert.deepEqual(
+    options(
+      seats.slice(32, 35).map((s) => ({ ...s, status: "available" })),
+      3,
+    ),
+    [],
+  );
+});

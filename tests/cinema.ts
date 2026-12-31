@@ -12,8 +12,17 @@ const { test } = await betterAuth({ ...customers.options, plugins: [testUtils()]
 const show = randomUUID(),
   users: string[] = [];
 const base = `${origin}/api/v1`;
+const stadium = process.argv.includes("--stadium");
 const path = `/performances/${show}/inventory`;
-const inventory = async () => (await fetch(base + path)).json();
+const inventory = async () => {
+  const summary = await (await fetch(base + path)).json();
+  if (!stadium) return summary;
+  assert.equal(summary.seats.length, 0);
+  assert.equal(summary.sections.length, 40);
+  const south = summary.sections.find((s: { label: string }) => s.label === "213");
+  assert.equal(south.fromMinor, 80000);
+  return (await fetch(`${base + path}?sectionId=${south.id}`)).json();
+};
 async function buyer() {
   const user = await test.saveUser(
     test.createUser({ email: `${randomUUID()}@example.com`, emailVerified: true }),
@@ -43,23 +52,32 @@ try {
   await transaction(async (db) => {
     await db.query(
       `insert into performance(id,event_id,layout_id,starts_at,sales_close)
-select $1,event_id,layout_id,now()+interval '1 year',now()+interval '1 day' from performance where sales_close>now() limit 1`,
-      [show],
+select $1,event_id,layout_id,now()+interval '1 year',now()+interval '1 day' from performance where sales_close>now() and layout_id=$2 limit 1`,
+      [
+        show,
+        stadium ? "10000000-0000-4000-8000-000000000040" : "10000000-0000-4000-8000-000000000030",
+      ],
     );
     await db.query(
-      `insert into performance_seat(performance_id,id,label,price,status)
-select $1,id,label,price,'available' from performance_seat where performance_id=(select performance_id from performance_seat limit 1)`,
+      `insert into performance_seat(performance_id,id,label,price,status,section_id)
+select $1,id,label,price,'available',section_id from performance_seat where performance_id=(select p.id from performance p where p.layout_id=(select layout_id from performance where id=$1) and p.id<>$1 and exists(select 1 from performance_seat src where src.performance_id=p.id) limit 1)`,
       [show],
     );
   });
   const snapshot = await inventory();
-  assert.equal(snapshot.seats.length, 160);
-  const seats = snapshot.seats.slice(86, 89).map((s: { id: string }) => s.id);
+  assert.equal(snapshot.seats.length, stadium ? 612 : 160);
+  const seats = (stadium ? snapshot.seats.slice(289, 292) : snapshot.seats.slice(86, 89)).map(
+    (s: { id: string }) => s.id,
+  );
   const clients = await Promise.all(Array.from({ length: 100 }, buyer));
   const price = (i: number, seatIds = seats) =>
     clients[i]("/quotes", { performanceId: show, seatIds });
   const quotes = await Promise.all(clients.map((_, i) => price(i)));
-  assert.equal(quotes.filter((q) => q.status === 201 && q.data.totalMinor === 105000).length, 100);
+  assert.equal(
+    quotes.filter((q) => q.status === 201 && q.data.totalMinor === (stadium ? 240000 : 105000))
+      .length,
+    100,
+  );
   const keys = clients.map(() => randomUUID());
   const run = (i: number) => clients[i]("/holds", { quoteId: quotes[i].data.id }, keys[i]);
   const start = performance.now();

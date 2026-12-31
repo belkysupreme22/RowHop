@@ -1,4 +1,4 @@
-import { Cinema } from "./cinema";
+import { Booking } from "./booking";
 import "reflect-metadata";
 import { randomUUID } from "node:crypto";
 import { HttpException, Module } from "@nestjs/common";
@@ -9,7 +9,7 @@ import { customers, providers, staff } from "./auth";
 import { Routes } from "./routes";
 import { Streams } from "./streams";
 
-@Module({ controllers: [Routes, Streams, Cinema] })
+@Module({ controllers: [Routes, Streams, Booking] })
 class Api {}
 const app = await NestFactory.create(Api, { bodyParser: false });
 const customerHandler = toNodeHandler(customers);
