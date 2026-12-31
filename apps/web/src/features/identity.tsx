@@ -3,6 +3,7 @@ import { Link } from "@farm.js/core";
 import { client, type Model } from "@rowhop/contracts";
 import { useEffect, useState } from "react";
 import { readDraft } from "./draft";
+import { HoldLinks } from "./hold-links";
 import { resumeInvite, Social } from "./social";
 
 async function post(path: string, body: object) {
@@ -180,6 +181,7 @@ export function Private({ join = false }: { join?: boolean }) {
         </button>
       ) : (
         <>
+          <HoldLinks />
           <p>No tickets issued yet.</p>
           {title && draft && (
             <Link className="primary" href={`/events/${draft.eventId}`}>

@@ -72,7 +72,8 @@ try {
   await page.getByText("View event →").click();
   await page.getByText("Screen One · 2D · English").waitFor();
   await page.getByLabel("Add ticket").click();
-  await page.getByLabel("Seat preference").selectOption("aisle");
+  await page.getByLabel(/Seat preference/).click();
+  await page.getByRole("button", { name: "Aisle", exact: true }).click();
   await page.getByText("Save draft →").click();
   await page.getByText("Sign in to continue").click();
   await login(page, "organiser@example.com");
@@ -80,7 +81,7 @@ try {
   await page.reload();
   await page.getByText("Resume Umbra · 2 tickets").click();
   await page.getByText("2", { exact: true }).waitFor();
-  assert.equal(await page.getByLabel("Seat preference").inputValue(), "aisle");
+  await page.getByLabel("Seat preference · Aisle").waitFor();
   console.log("Both events, history, email OTP and draft recovery passed");
   const invite = process.env.INVITE_TOKEN;
   assert.ok(invite);

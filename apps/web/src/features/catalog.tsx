@@ -2,6 +2,8 @@
 import { Link } from "@farm.js/core";
 import type { Model } from "@rowhop/contracts";
 import { useEffect, useState } from "react";
+import { Counter, Preference } from "./controls";
+import { Discover, Poster } from "./discover";
 import { readDraft } from "./draft";
 
 type Event = Model["Event"];
@@ -19,58 +21,8 @@ function Unavailable({ missing = false }) {
     </section>
   );
 }
-function Poster({ event }: { event: Event }) {
-  return (
-    <div
-      className={`poster ${event.kind}`}
-      style={{ backgroundImage: `url(${new URL(event.poster).pathname})` }}
-    >
-      <span>{event.title}</span>
-    </div>
-  );
-}
 export function Browser({ initial }: { initial: Event[] | null }) {
-  const [kind, choose] = useState("cinema");
-  if (!initial) return <Unavailable />;
-  return (
-    <>
-      <div className="row">
-        <h1>In Addis Ababa</h1>
-        <div className="tabs">
-          {["cinema", "football"].map((item) => (
-            <button
-              key={item}
-              type="button"
-              aria-pressed={kind === item}
-              onClick={() => choose(item)}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
-      </div>
-      {initial
-        .filter((item) => item.kind === kind)
-        .map((event) => (
-          <article key={event.id}>
-            <Link href={`/events/${event.id}`} aria-label={`Open ${event.title}`}>
-              <Poster event={event} />
-            </Link>
-            <section>
-              <small>
-                {kind === "cinema" ? "Science fiction · 1h 52m" : "Football · League fixture"}
-              </small>
-              <h2>{event.title}</h2>
-              <p>{event.description}</p>
-              <Link className="primary" href={`/events/${event.id}`}>
-                View event →
-              </Link>
-            </section>
-          </article>
-        ))}
-      {!initial.some((event) => event.kind === kind) && <p>No events in this category yet.</p>}
-    </>
-  );
+  return initial ? <Discover events={initial} /> : <Unavailable />;
 }
 export function Details({ event, missing }: { event: Event | null; missing: boolean }) {
   const [preference, setPreference] = useState("centre");
@@ -84,10 +36,10 @@ export function Details({ event, missing }: { event: Event | null; missing: bool
     }
   }, [event]);
   if (!event) return <Unavailable missing={missing} />;
-  function save() {
+  function save(destination: string) {
     try {
       sessionStorage.setItem("draft", JSON.stringify({ eventId: event?.id, party, preference }));
-      location.assign("/tickets");
+      location.assign(destination);
     } catch {
       setError(true);
     }
@@ -103,35 +55,18 @@ export function Details({ event, missing }: { event: Event | null; missing: bool
         <p>{event.description}</p>
         <div className="row">
           <strong>Tickets together</strong>
-          <div className="step">
-            <button
-              type="button"
-              aria-label="Remove ticket"
-              disabled={party === 1}
-              onClick={() => setParty(party - 1)}
-            >
-              −
-            </button>
-            <output>{party}</output>
-            <button
-              type="button"
-              aria-label="Add ticket"
-              disabled={party === 6}
-              onClick={() => setParty(party + 1)}
-            >
-              +
-            </button>
-          </div>
+          <Counter party={party} change={setParty} />
         </div>
-        <label className="row">
-          Seat preference
-          <select value={preference} onChange={(e) => setPreference(e.target.value)}>
-            <option value="centre">Centre</option>
-            <option value="aisle">Aisle</option>
-            <option value="value">Lowest price</option>
-          </select>
-        </label>
-        <button type="button" className="primary" onClick={save}>
+        <div className="row">
+          <strong>Seat preference</strong>
+          <Preference value={preference} change={setPreference} />
+        </div>
+        {event.kind === "cinema" && (
+          <button type="button" className="primary" onClick={() => save("/seats")}>
+            See times & seats
+          </button>
+        )}
+        <button type="button" className="draft" onClick={() => save("/tickets")}>
           Save draft →
         </button>
         <p>Drafts stay in this tab. No seats are held.</p>

@@ -1,6 +1,7 @@
 import { Link } from "@farm.js/core";
 import type { ReactNode } from "react";
 import "./globals.css";
+import "./discover.css";
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">

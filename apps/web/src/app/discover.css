@@ -1,0 +1,45 @@
+@font-face{font-family:"DM Sans";font-weight:100 1000;font-display:swap;src:url(/dm-sans.woff2)}
+:root{font-family:"DM Sans",sans-serif}
+button,.primary,.outline,.heldlink,.browsebar h1{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button,.outline,.primary{min-height:42px;transition:background .18s,transform .18s}
+button:active,.primary:active,.outline:active{transform:scale(.97)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.browsebar,.actions,.decknav,.tags,.coming,.times>div{display:flex;align-items:center;gap:10px}
+.browsebar{justify-content:space-between}.browsebar h1{font-size:18px;letter-spacing:-.4px}
+.feature{margin:32px 0 52px;grid-template-columns:40% 1fr}
+.stack{position:relative;isolation:isolate;padding-top:26px;touch-action:pan-y}
+.stack:before,.stack:after{content:"";position:absolute;inset:0 11% 32%;background:url(/posters-v1.png) left bottom/200% auto;border-radius:24px;z-index:-2;filter:brightness(.8)}
+.stack:after{inset:13px 5% 30%;background-position:bottom right;z-index:-1}
+.stack .poster{animation:deal .32s ease-out;box-shadow:0 18px 32px #0004;aspect-ratio:.88;background-size:227.3% auto;background-position:5% 0}
+.stack .football{background-position:95% 0}
+@keyframes deal{from{opacity:.6;transform:translateY(8px) rotate(-2deg)}}
+.fav,.decknav button,.step button{width:42px;padding:0;border-radius:50%;border:1px solid #ffffff19}
+.fav{position:absolute;right:14px;top:40px;background:#101112b8;backdrop-filter:blur(14px)}
+.fav[aria-pressed=true] svg{fill:currentColor}
+.decknav{gap:6px;margin-bottom:24px}
+.decknav .dot{width:26px;border:0;background:none}
+.dot:after{content:"";width:7px;height:7px;border-radius:20px;background:#68696a}
+.dot[aria-pressed=true]:after{width:21px;background:var(--gold)}
+.feature h2{font-size:clamp(32px,5vw,56px);margin:6px 0 12px}
+.feature small,.coming small,.times span{color:var(--muted);font-size:13px;font-weight:550}
+.tags{gap:6px}.tags span{padding:5px 10px;font-size:12px;font-weight:650;border-radius:24px;background:#242526;border:1px solid #343536}.tags span:first-child{color:var(--gold)}
+.actions{margin-top:22px}.actions a{flex:1;margin:0;padding:14px 8px;font-size:14px;font-weight:750;border-radius:40px}
+.outline{border:1px solid #48494a}.outline:hover,.times a:hover{background:#303132}
+h3{font-size:20px;letter-spacing:-.7px;margin:32px 0 14px}
+.times,.coming{width:100%}.times{border-top:1px solid #333536}.times a,.coming>div{flex:1}
+.times a{display:grid;gap:5px;border:1px solid #38393a;padding:14px 18px;border-radius:18px;font-size:13px}.times strong{font-size:22px;letter-spacing:-.6px;color:var(--gold)}
+.coming{gap:20px;font-weight:750}.coming small{display:block}.still{aspect-ratio:2;border-radius:18px;margin-bottom:8px;background:url(/posters-v1.png) left 83%/200% auto}.match{background-position:right 80%}
+.picker{position:relative}.choices{position:absolute;top:calc(100% + 5px);right:0;padding:6px;border-radius:20px;background:#262729;box-shadow:0 12px 28px #0007;z-index:3;min-width:175px;border:1px solid #444}
+.choices button{display:flex;justify-content:space-between;width:100%;background:none;border-radius:14px}
+.choices button:hover,.choices button[aria-pressed=true]{background:#363739;color:var(--gold)}
+.step{gap:4px;border-radius:26px;background:#232426;padding:3px}.step output{width:36px;text-align:center;font-weight:800}
+.draft{background:none;color:var(--gold);width:100%}
+.heldlink{width:100%;padding:14px;margin-bottom:18px;border-radius:16px;background:#302c1e;color:var(--gold);font-weight:700}
+@media(max-width:680px){
+.browsebar{display:grid;gap:6px}.browsebar h1{font-size:15px;margin:0 auto 7px}.tabs{gap:0}.tabs button{padding:8px 4px;white-space:nowrap;font-size:13px}
+.stack{width:min(80%,300px);margin:auto}.stack .poster{margin-bottom:0}
+.feature{margin:20px 0 28px;text-align:center}.feature section{position:relative}
+.decknav{justify-content:center;gap:2px;margin:6px 0}.decknav button:not(.dot){position:absolute;top:-178px;background:#222326ed}.decknav button:first-child{left:0}.decknav button:last-child{right:0}
+.tags{justify-content:center}.feature h2{font-size:28px;line-height:1.1}.feature p{font-size:14px;max-width:340px;margin:12px auto}.actions{margin-top:16px}.times a{padding:12px 8px;text-align:center}.times strong{font-size:18px}.times span{font-size:11px}.coming{gap:12px}.still{aspect-ratio:1.35}.coming small{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.picker{margin:0;padding:0;border:0}
