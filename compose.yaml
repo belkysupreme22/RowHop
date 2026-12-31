@@ -12,7 +12,7 @@ services:
       interval: 2s
       retries: 20
   mail:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     ports: ["127.0.0.1:4811:8025"]
   migrate:
     image: rowhop-services:${RELEASE:-local}
