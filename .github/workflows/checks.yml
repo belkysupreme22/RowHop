@@ -27,6 +27,7 @@ jobs:
           node --import tsx tests/social.ts
           pnpm e2e
           node --import tsx tests/seat-flow.ts
+          node --import tsx tests/football.ts
           node --import tsx tests/posters.ts
       - if: always()
         run: docker compose down
