@@ -1,0 +1,7 @@
+**/node_modules
+**/.farm
+.git
+.env*
+*.zip
+docs
+**/farm.d.ts

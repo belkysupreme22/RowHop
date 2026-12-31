@@ -40,17 +40,15 @@ app.useGlobalFilters({
     const status = error instanceof HttpException ? error.getStatus() : 500;
     const requestId = response.get("X-Request-Id");
     if (status >= 500) console.error(JSON.stringify({ requestId, status }));
-    response
-      .status(status)
-      .json({
-        requestId,
-        code:
-          error instanceof HttpException && error.message === "KEY_REUSED"
-            ? "KEY_REUSED"
-            : `HTTP_${status}`,
-        message: status === 403 ? "Access denied" : "Request could not be completed",
-        retryable: status >= 500,
-      });
+    response.status(status).json({
+      requestId,
+      code:
+        error instanceof HttpException && error.message === "KEY_REUSED"
+          ? "KEY_REUSED"
+          : `HTTP_${status}`,
+      message: status === 403 ? "Access denied" : "Request could not be completed",
+      retryable: status >= 500,
+    });
   },
 });
 await app.listen(4100, "0.0.0.0");

@@ -1,0 +1,25 @@
+:80 {
+  encode gzip
+  header Referrer-Policy no-referrer
+  @private path /tickets* /join* /login* /ops* /groups* /orders* /checkout* /gate*
+  @mirror path *.md *.mdx
+  @markdown header Accept *text/markdown*
+  route {
+    respond @mirror 404
+    respond @markdown 406
+    handle /api/v1/performances/*/stream {
+      reverse_proxy api:4100 {
+        flush_interval -1
+      }
+    }
+    handle /api/* {
+      reverse_proxy api:4100
+    }
+    header @private {
+      >Cache-Control "private, no-store"
+      >X-Robots-Tag "noindex, nofollow"
+    }
+    header /posters-v1.png >Cache-Control "public, max-age=31536000, immutable"
+    reverse_proxy web:3000
+  }
+}

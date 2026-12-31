@@ -19,7 +19,7 @@ export const customers = betterAuth({
       storeOTP: "hashed",
       async sendVerificationOTP({ email, otp }) {
         if (required("ROWHOP_ENV") !== "sandbox") throw Error("Configure live delivery first");
-        const result = await fetch(required("MAIL_URL") + "/api/v1/send", {
+        const result = await fetch(`${required("MAIL_URL")}/api/v1/send`, {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
