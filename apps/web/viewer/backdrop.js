@@ -3,7 +3,7 @@ import * as T from 'three'
 
 // A pure camera turn changes ray direction but leaves its origin fixed. Cache
 // a wider view during drags, including depth for occlusion by seats and rails.
-export function backdrop(renderer,scene,action,camera){
+export function backdrop(renderer,scene,action,camera,onRefresh){
  const targets=[]
  const cull=visibility()
  const uniforms={
@@ -65,6 +65,7 @@ export function backdrop(renderer,scene,action,camera){
    }
    saved.updateMatrixWorld()
    cull(scene,saved)
+   onRefresh?.(saved)
    renderer.setRenderTarget(target)
    renderer.render(scene,saved)
    renderer.setRenderTarget(null)

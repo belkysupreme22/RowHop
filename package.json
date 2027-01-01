@@ -10,7 +10,7 @@
     "generate": "openapi-typescript docs/m0/openapi.yaml -o packages/contracts/src/schema.ts",
     "lint": "biome check .",
     "typecheck": "tsc",
-    "test": "node --import tsx --test tests/*.test.ts",
+    "test": "node --import tsx --test tests/*.test.ts tests/*.test.mjs",
     "build": "pnpm --filter @rowhop/web build",
     "migrate": "node --import tsx apps/api/src/migrate.ts && node --import tsx packages/db/src/migrate.ts",
     "seed": "node --import tsx packages/db/src/seed.ts",

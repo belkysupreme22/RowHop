@@ -1,3 +1,4 @@
+import {visibility} from '../visible.js'
 import {ambience} from './ambience.js'
 import {backdrop} from '../backdrop.js'
 import * as T from 'three'
@@ -23,7 +24,13 @@ export function stadium(world,failed){
  const action=new T.Scene()
  action.fog=scene.fog
  action.add(scene.children[0].clone(),sun.clone())
- const draw=backdrop(renderer,scene,action,camera)
+ // Each comparison pane owns its own portrait batches. Allow room for
+ // leaning and standing during the goal celebration between cache refreshes.
+ const crowd=new T.Scene()
+ crowd.fog=scene.fog
+ const select=visibility(.55)
+ const draw=backdrop(renderer,scene,action,camera,view=>select(crowd,view))
+ action.add(crowd)
  const groups=new Map(),obj=new T.Object3D(),up=new T.Vector3(0,1,0)
  const shapes={box:new T.BoxGeometry(),rod:new T.CylinderGeometry(.5,.5,1,7)}
  function push(type,color,lit){
@@ -54,7 +61,7 @@ export function stadium(world,failed){
    document.querySelector('#loading')?.remove()
   }
  },failed)
- const stands=buildStands(scene,beam,block,sheets,action)
+ const stands=buildStands(scene,beam,block,sheets,crowd)
  const board=texture(1024,340,(g,w,h)=>{
   g.fillStyle='#121f2d';g.fillRect(0,0,w,h)
   g.fillStyle='#ee5644';g.fillRect(0,0,34,h)
