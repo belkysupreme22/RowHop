@@ -1460,6 +1460,41 @@ paths:
           $ref: "#/components/responses/E429"
         "503":
           $ref: "#/components/responses/E503"
+  /webhooks/sandbox:
+    post:
+      operationId: sandboxWebhook
+      summary: Record a signed sandbox event and check the independent simulator ledger
+      tags: [Provider]
+      security:
+        - sandboxSignature: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [eventId, attemptId]
+              properties:
+                eventId: { type: string, format: uuid }
+                attemptId: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Event recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  received: { type: boolean }
+                required: [received]
+        "400":
+          $ref: "#/components/responses/E400"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
   /webhooks/chapa:
     post:
       operationId: chapaWebhook
@@ -3192,11 +3227,16 @@ components:
       in: cookie
       name: rowhop.session_token
       description: Proposed Better Auth cookie name. Verify deployed secure prefix in M1.
+    sandboxSignature:
+      type: apiKey
+      in: header
+      name: x-sandbox-signature
+      description: Local fixture only. See tests/payments.ts for the signed event format.
     providerSignature:
       type: apiKey
       in: header
       name: x-chapa-signature
-      description: Confirm exact active signature variant and payload rules with merchant test vectors before M5.
+      description: Planned production integration. Confirm signature variant and payload rules with merchant test vectors before enabling live checkout.
   parameters:
     IdempotencyKey:
       in: header
