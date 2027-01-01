@@ -1,15 +1,10 @@
 "use client";
+import type { Model } from "@rowhop/contracts";
 import { useEffect, useState } from "react";
 import { when } from "../groups/links";
 import { Gate } from "./gate";
 import { Operations } from "./operations";
-export type Assignment = {
-  id: string;
-  title: string;
-  startsAt: string;
-  gate: string | null;
-  manage: boolean;
-};
+export type Assignment = Model["VenueAssignment"];
 async function auth(path: string, body: object) {
   const response = await fetch(`/api/staff-auth/${path}`, {
     method: "POST",

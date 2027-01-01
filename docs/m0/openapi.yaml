@@ -2114,6 +2114,40 @@ paths:
                 - seatIds
                 - blocked
                 - reason
+  /ops/assignments:
+    get:
+      operationId: assignments
+      summary: List assigned performances and gates
+      security:
+        - session: []
+      responses:
+        "200":
+          description: Scoped to the signed-in staff member
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VenueAssignment"
+        "403":
+          $ref: "#/components/responses/E403"
+  /ops/audit:
+    get:
+      operationId: audit
+      summary: Read recent actions across managed venues
+      security:
+        - session: []
+      responses:
+        "200":
+          description: Scoped to the signed-in staff member
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VenueEntry"
+        "403":
+          $ref: "#/components/responses/E403"
   /ops/refunds:
     get:
       operationId: pendingRefunds
@@ -3013,6 +3047,26 @@ components:
         - gate
         - deviceId
         - credential
+    VenueAssignment:
+      type: object
+      required: [id, title, startsAt, gate, manage]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        startsAt: {type: string, format: date-time}
+        gate: {type: string, nullable: true}
+        manage: {type: boolean}
+    VenueEntry:
+      type: object
+      required: [id, performanceId, action, result, reason, gate, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        performanceId: {type: string, format: uuid}
+        action: {type: string}
+        result: {type: string}
+        reason: {type: string, nullable: true}
+        gate: {type: string, nullable: true}
+        createdAt: {type: string, format: date-time}
     ScanResult:
       type: object
       additionalProperties: false

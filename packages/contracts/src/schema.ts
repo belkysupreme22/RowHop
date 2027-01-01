@@ -720,6 +720,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ops/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List assigned performances and gates */
+        get: operations["assignments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read recent actions across managed venues */
+        get: operations["audit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ops/refunds": {
         parameters: {
             query?: never;
@@ -1058,6 +1092,27 @@ export interface components {
             /** Format: uuid */
             deviceId: string;
             credential: string;
+        };
+        VenueAssignment: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** Format: date-time */
+            startsAt: string;
+            gate: string | null;
+            manage: boolean;
+        };
+        VenueEntry: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            performanceId: string;
+            action: string;
+            result: string;
+            reason: string | null;
+            gate: string | null;
+            /** Format: date-time */
+            createdAt: string;
         };
         ScanResult: {
             /** @enum {string} */
@@ -2801,6 +2856,48 @@ export interface operations {
             422: components["responses"]["E422"];
             429: components["responses"]["E429"];
             503: components["responses"]["E503"];
+        };
+    };
+    assignments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped to the signed-in staff member */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VenueAssignment"][];
+                };
+            };
+            403: components["responses"]["E403"];
+        };
+    };
+    audit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped to the signed-in staff member */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VenueEntry"][];
+                };
+            };
+            403: components["responses"]["E403"];
         };
     };
     pendingRefunds: {

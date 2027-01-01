@@ -4,15 +4,7 @@ import { when } from "../groups/links";
 import { money } from "../schedule";
 import type { Assignment } from "./venue";
 
-type Entry = {
-  performanceId: string;
-  id: string;
-  action: string;
-  result: string;
-  reason?: string;
-  gate?: string;
-  createdAt: string;
-};
+type Entry = Model["VenueEntry"];
 const api = client();
 function Review({ item, refresh }: { item: Model["Refund"]; refresh: () => void }) {
   const [reason, change] = useState(""),
