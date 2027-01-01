@@ -1,0 +1,1 @@
+ALTER TABLE "plan" ADD COLUMN "link_nonce" uuid DEFAULT gen_random_uuid() NOT NULL;

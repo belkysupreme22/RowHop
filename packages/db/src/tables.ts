@@ -33,6 +33,7 @@ export const plans = pgTable("plan", {
     .references(() => events.id),
   performanceId: uuid("performance_id").references(() => shows.id),
   cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  linkNonce: uuid("link_nonce").defaultRandom().notNull(),
   tokenDigest: text("token_digest").unique().notNull(),
   expiresAt: instant("expires_at"),
   version: integer().notNull().default(1),

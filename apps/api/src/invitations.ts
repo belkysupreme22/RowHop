@@ -28,7 +28,7 @@ export async function claim(
       throw new ConflictException("KEY_REUSED");
     const plan = (
       await db.query(
-        "select id, expires_at <= now() expired from plan where token_digest=$1 for update",
+        "select id, expires_at <= now() expired from plan where token_digest=$1 and cancelled_at is null for update",
         [digest],
       )
     ).rows[0];

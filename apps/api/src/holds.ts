@@ -7,6 +7,7 @@ import {
 import type { Model } from "@rowhop/contracts";
 import { expireLocked, lockShow, pool, publishChange, transaction } from "@rowhop/db";
 import { uuid } from "@rowhop/domain";
+import { checkGroup } from "./plans";
 
 type DB = Parameters<Parameters<typeof transaction>[0]>[0];
 type Line = Model["Quote"]["lines"][number];
@@ -80,7 +81,11 @@ export function quote(actor: string, key: string, body: Model["QuoteRequest"]) {
     !seatIds.length ||
     seatIds.length > 6 ||
     seatIds.some((s) => typeof s !== "string" || !uuid.test(s)) ||
-    Object.keys(body).length !== 2
+    (body.planId === undefined
+      ? Object.keys(body).length !== 2
+      : !uuid.test(body.planId) ||
+        !Number.isInteger(body.planVersion) ||
+        Object.keys(body).length !== 4)
   )
     throw new BadRequestException();
   const ids = seatIds.map((s) => s.toLowerCase()).sort();
@@ -92,20 +97,23 @@ export function quote(actor: string, key: string, body: Model["QuoteRequest"]) {
     if (prior) {
       if (
         prior.performance_id !== id ||
+        prior.plan_id !== (body.planId ?? null) ||
+        prior.plan_version !== (body.planVersion ?? null) ||
         prior.lines.map((l: Line) => l.seatId).join() !== ids.join()
       )
         throw new ConflictException("KEY_REUSED");
       return quoteView(prior);
     }
+    if (body.planId) await checkGroup(db, actor, body.planId, Number(body.planVersion), id, ids);
     const show = await lockShow(db, id);
     if (!show) throw new NotFoundException();
     await expireLocked(db, id);
     const lines = await available(db, id, ids);
     const q = await db.query(
-      `insert into quote(actor,key,performance_id,lines,terms,expires_at)
-select $1,$2,id,$4,terms,least(sales_close,clock_timestamp()+interval '60 seconds') from performance
+      `insert into quote(actor,key,performance_id,lines,terms,expires_at,plan_id,plan_version)
+select $1,$2,id,$4,terms,least(sales_close,clock_timestamp()+interval '60 seconds'),$5,$6 from performance
 where id=$3 and status='open' and sales_close>clock_timestamp() returning *`,
-      [actor, key, id, JSON.stringify(lines)],
+      [actor, key, id, JSON.stringify(lines), body.planId, body.planVersion],
     );
     if (!q.rowCount) throw new GoneException();
     return quoteView(q.rows[0]);
@@ -125,6 +133,15 @@ export function reserve(actor: string, key: string, quoteId: string) {
       .rows[0];
     if (!q) throw new NotFoundException();
     const id = q.performance_id;
+    if (q.plan_id)
+      await checkGroup(
+        db,
+        actor,
+        q.plan_id,
+        q.plan_version,
+        id,
+        q.lines.map((l: Line) => l.seatId),
+      );
     const show = await lockShow(db, id);
     if (show.terms !== q.terms) throw new ConflictException();
     await expireLocked(db, id);
@@ -139,6 +156,7 @@ on conflict(quote_id) do nothing returning id`,
     );
     if (!result.rowCount) throw new GoneException();
     const holdId = result.rows[0].id;
+    if (q.plan_id) await db.query("update plan set version=version+1 where id=$1", [q.plan_id]);
     await db.query(
       "update performance_seat set status='held',hold_id=$3 where performance_id=$1 and id=any($2::uuid[])",
       [id, ids, holdId],
