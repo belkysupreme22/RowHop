@@ -1,8 +1,10 @@
 # RowHop
 
-Responsive cinema and football booking for Addis Ababa. M6 includes interactive seat comparison, group voting, temporary holds, simulated payment, QR admission and cancellation review. This is a local sandbox. No real charges or valid admission passes are created.
+Responsive cinema and football booking for Addis Ababa. The sandbox includes interactive seat comparison, group voting, temporary holds, simulated payment, QR admission and cancellation review. This is a local sandbox. No real charges or valid admission passes are created.
 
-[Architecture](docs/m0/01-architecture.md) · [Data model](docs/m0/02-data-model.md) · [Target API](docs/m0/openapi.yaml) · [M1 foundation](docs/M1.md) · [M2 cinema](docs/M2.md) · [M3 stadium](docs/M3.md) · [M4 groups](docs/M4.md) · [M5 payments](docs/M5.md) · [M6 admission](docs/M6.md) · [Social sign-in](docs/social.md)
+[Architecture](docs/m0/01-architecture.md) · [Data model](docs/m0/02-data-model.md) · [Target API](docs/m0/openapi.yaml) · [M1 foundation](docs/M1.md) · [M2 cinema](docs/M2.md) · [M3 stadium](docs/M3.md) · [M4 groups](docs/M4.md) · [M5 payments](docs/M5.md) · [M6 admission](docs/M6.md) · [M7 release rehearsal](docs/M7.md) · [Social sign-in](docs/social.md)
+
+**M7 status** · Both local booking journeys, contention tests, restore and rollback passed. Physical phones, observed usability sessions and external staging remain open. [Review the results and repeat the rehearsal](docs/M7.md).
 
 ## Start a sandbox
 
