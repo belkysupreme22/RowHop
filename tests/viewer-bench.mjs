@@ -24,6 +24,23 @@ async function measure(venue) {
     if (kind !== gl.READ_FRAMEBUFFER) target = value;
     return bind(kind, value);
   };
+  // Count submitted triangles independently of frame pacing and adaptive DPR.
+  let triangles = 0;
+  for (const name of [
+    "drawArrays",
+    "drawElements",
+    "drawArraysInstanced",
+    "drawElementsInstanced",
+  ]) {
+    const draw = gl[name].bind(gl);
+    gl[name] = (...args) => {
+      if (args[0] === gl.TRIANGLES) {
+        const vertices = args[name.startsWith("drawArrays") ? 2 : 1];
+        triangles += (vertices / 3) * (name.endsWith("Instanced") ? args.at(-1) : 1);
+      }
+      return draw(...args);
+    };
+  }
   let frames = [];
   gl.clear = (mask) => {
     if (!target) frames.push(performance.now());
@@ -50,6 +67,7 @@ async function measure(venue) {
         : null;
     await sleep(1300);
     frames = [];
+    triangles = 0;
     await sleep(6000);
     clearInterval(pan);
     const stamps = frames.filter((_, i) => !split || i % 2 === 0);
@@ -61,6 +79,8 @@ async function measure(venue) {
       fps: +fps.toFixed(1),
       p95Ms: [...intervals].sort((a, b) => a - b)[Math.floor(intervals.length * 0.95)],
       pixels: canvas.width,
+      trianglesPerFrame: Math.round(triangles / stamps.length),
+      slowFrames: intervals.filter((ms) => ms > 55).length,
       intervals,
     });
   }
@@ -76,7 +96,7 @@ async function measure(venue) {
 const app = express();
 const port = process.env.SIMULATOR ? 4818 : 4817;
 const origin = "http://127.0.0.1:" + port;
-app.use(express.static("apps/web/public"));
+app.use(express.static(process.env.VIEWER_ROOT ?? "apps/web/public"));
 app.get("/measure", (_, res) =>
   res
     .type("html")
