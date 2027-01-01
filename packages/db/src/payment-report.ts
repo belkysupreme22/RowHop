@@ -24,7 +24,7 @@ with ledger as (
  select order_id,count(*) n from ticket group by order_id
 )
 select o.id as "orderId",h.state as hold,
- case when h.state='consumed' then o.total else 0 end as "appliedMinor",
+ case when h.state='consumed' and cancelled.id is null then o.total else 0 end as "appliedMinor",
  l.gross as "providerMinor",l.refunded as "refundedMinor",l.open_cases as "openCases",
  l.outstanding,coalesce(i.n,0) tickets,
  case when h.state='consumed' and coalesce(i.n,0)<>jsonb_array_length(q.lines) then 'ticket mismatch'
@@ -32,10 +32,11 @@ select o.id as "orderId",h.state as hold,
       when l.open_cases>0 then 'review case'
       when l.pending_since<now()-interval '1 minute' then 'aged payment'
       when l.outstanding>0 then 'checking'
-      when l.gross-l.refunded<>case when h.state='consumed' then o.total else 0 end then 'amount mismatch'
+      when l.gross-l.refunded<>case when h.state='consumed' and cancelled.id is null then o.total else 0 end then 'amount mismatch'
       else 'balanced' end as result
 from booking_order o join seat_hold h on h.id=o.hold_id join quote q on q.id=h.quote_id
 join ledger l on l.order_id=o.id left join issued i on i.order_id=o.id
+left join cancellation cancelled on cancelled.order_id=o.id and cancelled.state='approved'
 order by o.created_at desc`);
   console.table(rows);
   const cases =

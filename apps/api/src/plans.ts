@@ -30,7 +30,7 @@ export async function readPlan(
       `select p.id,p.version,p.version revision,p.performance_id "performanceId",p.expires_at "expiresAt",e.title "eventTitle",s.starts_at "startsAt",
  case when e.kind='football' then 'Addis Arena' else 'Screen One' end "venueName",me.id "viewerId",
  case when me.role='organiser' then h.id end "holdId",
- case when exists(select 1 from seat_hold paid join quote pq on pq.id=paid.quote_id where pq.plan_id=p.id and paid.state='consumed') then 'paid' when p.cancelled_at is not null then 'cancelled' when h.id is not null then 'held' when p.expires_at<=now() then 'expired' else 'planning' end state,
+ case when p.cancelled_at is not null then 'cancelled' when exists(select 1 from seat_hold paid join quote pq on pq.id=paid.quote_id where pq.plan_id=p.id and paid.state='consumed') then 'paid' when h.id is not null then 'held' when p.expires_at<=now() then 'expired' else 'planning' end state,
  (select json_agg(json_build_object('id',m.id,'displayName',case when me.role='organiser' or me.id=m.id then m.display_name else case when m.role='organiser' then 'Organiser' else 'Guest' end end,
  'role',m.role,'vote',m.vote,'claim',case when m.user_id is null and m.role='friend' then 'pending' else 'claimed' end,
  'label',i.label,'priceMinor',m.price,'seatId',m.seat_id,'available',i.status='available' and i.price=m.price) order by i.id)

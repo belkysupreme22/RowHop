@@ -1,6 +1,7 @@
 import { Booking } from "./booking";
 import { Checkout } from "./checkout";
 import { Groups } from "./groups";
+import { Venue } from "./venue/controller";
 import "reflect-metadata";
 import { randomUUID } from "node:crypto";
 import { HttpException, Module } from "@nestjs/common";
@@ -11,7 +12,7 @@ import { customers, providers, staff } from "./auth";
 import { Routes } from "./routes";
 import { Streams } from "./streams";
 
-@Module({ controllers: [Routes, Streams, Booking, Groups, Checkout] })
+@Module({ controllers: [Routes, Streams, Booking, Groups, Checkout, Venue] })
 class Api {}
 const app = await NestFactory.create(Api, { bodyParser: false });
 const customerHandler = toNodeHandler(customers);
@@ -24,6 +25,7 @@ const publicPaths = new Set([
 ]);
 const staffPaths = new Set([
   "/api/staff-auth/sign-in/email",
+  "/api/staff-auth/sign-out",
   "/api/staff-auth/two-factor/verify-totp",
   "/api/staff-auth/sign-out",
 ]);

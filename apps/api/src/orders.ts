@@ -11,11 +11,14 @@ type DB = Parameters<Parameters<typeof transaction>[0]>[0];
 
 const projection = `select o.id,h.performance_id "performanceId",h.id "holdId",o.revision,'ETB' currency,o.total "totalMinor",0 "feeMinor",
  e.title "eventTitle",s.starts_at "startsAt",h.expires_at "expiresAt",clock_timestamp() "serverTime",q.lines,
- case when h.state='consumed' then 'confirmed' when h.state='released' then 'cancelled'
+ case when exists(select 1 from cancellation c where c.order_id=o.id and c.state='approved') then 'cancelled'
+ when exists(select 1 from cancellation c where c.order_id=o.id and c.state='requested') then 'cancellation_pending'
+ when h.state='consumed' then 'confirmed' when h.state='released' then 'cancelled'
  when h.state='expired' or h.expires_at<=clock_timestamp() then 'expired' else 'awaiting_payment' end state,
  coalesce((select a.state from payment_attempt a where a.order_id=o.id order by case a.state when 'verified' then 0 when 'pending' then 1 when 'review' then 2 else 3 end limit 1),'none') "paymentState",
  coalesce((select c.state from refund_case c join sandbox_result r on r.id=c.result_id join payment_attempt a on a.id=r.attempt_id
  where a.order_id=o.id order by case c.state when 'failed' then 0 when 'requested' then 1 when 'pending' then 2 else 3 end limit 1),'none') "refundState",
+ (select state from cancellation c where c.order_id=o.id order by created_at desc limit 1) "cancellationState",
  array(select t.id from ticket t where t.order_id=o.id order by t.seat_id) "ticketIds"
  from booking_order o join seat_hold h on h.id=o.hold_id join quote q on q.id=h.quote_id
  join performance s on s.id=h.performance_id join event e on e.id=s.event_id where h.actor=$1`;
@@ -161,7 +164,7 @@ export async function tickets(actor: string) {
   return (
     await pool.query(
       `select t.id,t.performance_id "performanceId",t.seat_id "seatId",i.label,e.title "eventTitle",
- case when e.kind='football' then 'Addis Arena' else 'Screen One' end "venueName",p.starts_at "startsAt",'valid' state
+ case when e.kind='football' then 'Addis Arena' else 'Screen One' end "venueName",p.starts_at "startsAt",t.state
  from ticket t join performance p on p.id=t.performance_id join event e on e.id=p.event_id
  join performance_seat i on i.performance_id=t.performance_id and i.id=t.seat_id where t.holder=$1 order by p.starts_at,i.id`,
       [actor],

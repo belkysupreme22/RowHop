@@ -20,6 +20,9 @@ export async function cleanup(shows: string[], users: string[]) {
     for (const table of ["checkout_command", "payment_attempt", "ticket"])
       await clean(table, `order_id in (${orders})`);
     await clean("outbox_event", `resource_id in (${orders}) or resource_id=any($1)`);
+    await clean("cancellation", `order_id in (${orders})`);
+    await clean("gate_grant", "performance_id=any($1)");
+    await clean("venue_action", "performance_id=any($1)");
     await clean("booking_order", `id in (${orders})`);
     for (const table of ["performance_seat", "seat_hold", "quote"])
       await clean(table, "performance_id=any($1)");
