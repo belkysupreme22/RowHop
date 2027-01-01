@@ -1,0 +1,13 @@
+services:
+  db:
+    ports: !override ["127.0.0.1:4912:5432"]
+  mail:
+    ports: !override ["127.0.0.1:4911:8025"]
+  edge:
+    ports: !override ["127.0.0.1:4910:80"]
+  api:
+    environment:
+      DATABASE_URL: postgres://postgres:${DB_PASSWORD}@db/${DRILL_DB:-rowhop}
+  worker:
+    environment:
+      DATABASE_URL: postgres://postgres:${DB_PASSWORD}@db/${DRILL_DB:-rowhop}
