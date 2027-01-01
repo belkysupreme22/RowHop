@@ -4,6 +4,7 @@ import { chromium, type Page } from "playwright-core";
 import { pool, transaction } from "../packages/db/src";
 import { cleanup } from "./checkout-fixtures";
 import { login, review } from "./journeys";
+import { venueFlow } from "./venue-flow";
 
 const baseURL = process.env.ORIGIN;
 assert.equal(process.env.ROWHOP_ENV, "sandbox");
@@ -36,6 +37,7 @@ async function shot(name: string) {
     await host.screenshot({ path: `${process.env.CAPTURE}/m5-${name}.png`, fullPage: true });
 }
 async function journey(stadium: boolean) {
+  let link = "";
   const title = stadium ? "Addis Derby" : "Umbra";
   const id = randomUUID();
   shows.push(id);
@@ -47,7 +49,7 @@ async function journey(stadium: boolean) {
       )
     ).rows[0].id;
     await db.query(
-      `insert into performance(id,event_id,layout_id,starts_at,sales_close) select $1,event_id,layout_id,now()+interval '10 days',now()+interval '1 day' from performance where id=$2`,
+      `insert into performance(id,event_id,layout_id,starts_at,sales_close) select $1,event_id,layout_id,now()+interval '1 hour',now()+interval '40 minutes' from performance where id=$2`,
       [id, source],
     );
     await db.query(
@@ -80,7 +82,8 @@ async function journey(stadium: boolean) {
     await host.getByLabel("Friend 1 email").fill(emails[1]);
     await tap(host, "Create group");
     await tap(host, "Get group link");
-    await guest.goto(await host.getByLabel("Private group link").inputValue());
+    link = await host.getByLabel("Private group link").inputValue();
+    await guest.goto(link);
     await login(guest, emails[1]);
     await tap(guest, "Accept invitation");
     await tap(guest, "I’m going");
@@ -145,6 +148,13 @@ async function journey(stadium: boolean) {
     assert.equal(await guest.locator(".wallet-ticket").count(), 1);
   }
   await host.unroute("**/events/*/performances");
+  assert.ok(orderId);
+  await venueFlow(await phone(), host, stadium ? guest : host, id, title, orderId, stadium);
+  if (stadium) {
+    await guest.goto(link);
+    await tap(guest, "Accept invitation");
+    await guest.getByText(/This plan has been cancelled/).waitFor();
+  }
   console.log(title, "verified from discovery through checkout and wallet");
 }
 try {

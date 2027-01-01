@@ -26,6 +26,8 @@ jobs:
           node --import tsx tests/groups.ts
           node --import tsx tests/payments.ts
           node --import tsx tests/staff.ts
+          node --import tsx tests/admission.ts
+          node --import tsx tests/sign-in.ts
           node --import tsx tests/social.ts
           pnpm e2e
           node --import tsx tests/seat-flow.ts

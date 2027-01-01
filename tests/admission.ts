@@ -51,6 +51,7 @@ async function send(path: string, data: object, status = 200, key: string = rand
   assert.equal(response.status(), status, `${path} returned ${response.status()}`);
   return response.json();
 }
+let cinemaCode = "";
 async function run(stadium: boolean) {
   const actor = await buyer(),
     other = await buyer();
@@ -108,6 +109,12 @@ async function run(stadium: boolean) {
   await send(scan, first.body, 403);
   await actor(scan, first.body, 403);
   await pool.query("insert into gate_grant values($1,$2,$3)", [staff.id, id, gate]);
+  if (stadium)
+    assert.equal(
+      (await send(scan, { ...first.body, credential: cinemaCode })).result,
+      "wrong_event",
+    );
+  else cinemaCode = first.credential;
   await send(scan, { ...first.body, gate: "East" }, 403);
   assert.equal((await send(scan, { ...first.body, credential: randomUUID() })).result, "invalid");
   await pool.query("update performance set starts_at=now()+interval '4 hours' where id=$1", [id]);

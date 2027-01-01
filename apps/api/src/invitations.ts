@@ -28,12 +28,15 @@ export async function claim(
       throw new ConflictException("KEY_REUSED");
     const plan = (
       await db.query(
-        "select id, expires_at <= now() expired from plan where token_digest=$1 and cancelled_at is null for update",
+        `select id, expires_at <= now() expired, cancelled_at,
+ exists(select 1 from seat_hold h join quote q on q.id=h.quote_id
+ where q.plan_id=p.id and h.state='consumed') booked
+ from plan p where token_digest=$1 for update`,
         [digest],
       )
     ).rows[0];
     if (!plan) throw new NotFoundException();
-    if (plan.expired) throw new GoneException();
+
     const member = (
       await db.query(
         `select id,email,user_id as "userId",revoked_at as "revokedAt"
@@ -41,6 +44,11 @@ from participant where plan_id=$1 and email=$2 for update`,
         [plan.id, user.email.toLowerCase()],
       )
     ).rows[0];
+    // Previously verified members can reopen the final booking status from a saved link.
+    if (!(plan.booked && member?.userId === user.id)) {
+      if (plan.cancelled_at) throw new NotFoundException();
+      if (plan.expired) throw new GoneException();
+    }
     if (!member || !mayClaim(member, user)) throw new ForbiddenException();
     if (!member.userId) {
       await db.query("update participant set user_id=$1 where id=$2", [user.id, member.id]);
