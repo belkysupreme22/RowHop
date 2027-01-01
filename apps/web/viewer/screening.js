@@ -103,11 +103,17 @@ export function screening(renderer,image){
  film.add(sky,ship,sun,new T.HemisphereLight(0x8eb3e2,0x253857,.82))
  const space=new T.Color(0x02050e)
  let last=-1
- return {material,project(time){
+ return {material,project(time,visible){
   const stamp=Math.floor(time*24)
   if(stamp===last)return
-  last=stamp
   const t=(stamp/24)%18,wide=t<9
+  // Short fades hide the two cuts. Both comparison cameras sample one render.
+  const edge=Math.min(t%9,9-t%9)
+  const gain=.09+.91*T.MathUtils.smoothstep(edge,0,.45)
+  material.color.setScalar(gain)
+  // Keep light spill current even when the projector is behind the viewer.
+  if(!visible)return
+  last=stamp
   film.background=wide?image:space
   sky.visible=!wide
   if(wide){
@@ -122,10 +128,6 @@ export function screening(renderer,image){
    ship.position.set(4.25-13*u,.52-2.4*u,-8.7-22*u*u)
    ship.rotation.set(.05-.26*u,.98-.69*u,.72*Math.sin(u*5.1)-.28,'YXZ')
   }
-  // Short fades hide the two cuts. Both comparison cameras sample one render.
-  const edge=Math.min(t%9,9-t%9)
-  const gain=.09+.91*T.MathUtils.smoothstep(edge,0,.45)
-  material.color.setScalar(gain)
   renderer.setRenderTarget(target)
   renderer.render(film,lens)
   renderer.setRenderTarget(null)

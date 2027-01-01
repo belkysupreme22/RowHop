@@ -16,7 +16,9 @@ export function playback(renderer,world,draw,onRunning){
   if(now<due-1)return
   const ms=last?now-last:0
   last=now
-  due=Math.max(now,due)+1000/rate-Math.min(1000/rate*.45,Math.max(0,now-due))
+  // Keep the original cadence after a missed vsync. Rebase after a
+  // longer stall so there is never a backlog of frames to reproduce.
+  due=ms?Math.max(now,due+1000/rate):now+1000/rate
   if(ms>0){
    elapsed+=ms
    if(++samples>=24){

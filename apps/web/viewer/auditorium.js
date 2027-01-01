@@ -96,6 +96,8 @@ export function cinema(world){
  let seconds=2,turn=0,settle
  const screen=new T.Mesh(new T.PlaneGeometry(13,13*8/18),film.material)
  screen.position.set(0,screenY,0);action.add(screen)
+ const screenBounds=new T.Box3().setFromObject(screen)
+ const frustum=new T.Frustum(),projection=new T.Matrix4()
  // Diffuse spill around the black screen masking.
  const halo=new T.Mesh(new T.PlaneGeometry(16.7,8.8),new T.ShaderMaterial({
   uniforms:{intensity:{value:1}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
@@ -176,6 +178,10 @@ export function cinema(world){
   const angle=Math.atan2(screenY-seat.y-1.17,Math.hypot(seat.x,seat.z))-.032
   camera.position.set(seat.x,seat.y+1.17,seat.z)
   camera.rotation.set(clamp(angle+pitch,-1.36,1.36),Math.atan2(seat.x,seat.z)+yaw,0,'YXZ')
+  camera.updateMatrixWorld()
+  frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  film.project(seconds,frustum.intersectsBox(screenBounds))
+  halo.material.uniforms.intensity.value=film.material.color.r*(seconds%18<9?1:.48)
   viewers(camera,seconds,film.material.color.r)
   const key=[seat.x,seat.y,seat.z,zoom,w,h,Boolean(turn)].join('/')
   draw(y===0?0:1,key,w,h,turn)
@@ -183,8 +189,6 @@ export function cinema(world){
  function render(){
   const {clientWidth:w,clientHeight:h}=world
   if(!w||!h||loaded<2)return
-  film.project(seconds)
-  halo.material.uniforms.intensity.value=film.material.color.r*(seconds%18<9?1:.48)
   renderer.setScissorTest(true)
   if(reference&&active!==reference){
    const half=Math.floor(h/2)
