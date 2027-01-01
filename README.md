@@ -1,8 +1,8 @@
 # RowHop
 
-Responsive cinema and football booking for Addis Ababa. M4 supports cinema and football discovery, interactive seat comparison, group invitations, live voting and temporary holds in a local sandbox. No real seats, money or tickets change hands.
+Responsive cinema and football booking for Addis Ababa. M5 includes interactive seat comparison, group voting, temporary holds, simulated payment and personal ticket records. This is a local sandbox. No real charges or valid admission passes are created.
 
-[Architecture](docs/m0/01-architecture.md) · [Data model](docs/m0/02-data-model.md) · [Target API](docs/m0/openapi.yaml) · [M1 foundation](docs/M1.md) · [M2 cinema](docs/M2.md) · [M3 stadium](docs/M3.md) · [M4 groups](docs/M4.md) · [Social sign-in](docs/social.md)
+[Architecture](docs/m0/01-architecture.md) · [Data model](docs/m0/02-data-model.md) · [Target API](docs/m0/openapi.yaml) · [M1 foundation](docs/M1.md) · [M2 cinema](docs/M2.md) · [M3 stadium](docs/M3.md) · [M4 groups](docs/M4.md) · [M5 payments](docs/M5.md) · [Social sign-in](docs/social.md)
 
 ## Start a sandbox
 
@@ -18,6 +18,8 @@ docker compose up -d --wait --wait-timeout 120
 Open [RowHop](http://127.0.0.1:4810). Pick an event, change party size and seat preference, save the draft and sign in using organiser@example.com. For the cinema journey, choose Umbra, set three tickets, select a screening, preview F8, compare and continue. For football, choose Addis Derby, set three tickets and preview section 213. Pin a view, change tier and preview again to compare. Read the code in the [local inbox](http://127.0.0.1:4811). All sandbox email stays in Mailpit. Anyone with local inbox access can see the codes. Keep every service bound to loopback.
 
 To try group booking, select at least two seats, open the preview and choose **Plan with friends**. Verify your email, assign friends to seats and copy the private link. Open it in separate browser profiles. Each guest needs their own invited address. Use fictional addresses in the local sandbox.
+
+After holding seats, choose **Continue to checkout**. Try **Decline** first, then retry with **Approve**. For the recovery demo, select **Delay approval**, pay, reload and reopen the order from My tickets. [See the failure scenarios and reconciliation report](docs/M5.md).
 
 For the original single guest test, open a separate browser profile. The seed invites sara@example.com. Run the following locally to copy the private link on macOS. The invitation lasts seven days after first seeding.
 
@@ -40,6 +42,7 @@ node --import tsx tests/staging.ts
 node --import tsx tests/cinema.ts
 node --import tsx tests/cinema.ts --stadium
 node --import tsx tests/groups.ts
+node --import tsx tests/payments.ts
 node --import tsx tests/staff.ts
 node --import tsx tests/social.ts
 pnpm e2e
@@ -47,6 +50,7 @@ node --import tsx tests/seat-flow.ts
 node --import tsx tests/football.ts
 node --import tsx tests/posters.ts
 node --import tsx tests/group-flow.ts
+node --import tsx tests/checkout-flow.ts
 ```
 
 The integration suite requires the isolated sandbox. It uses a disposable operator, creates customer sessions and claims the seeded invitation. Never point it at a shared or live database. Set CHROME to an existing Chromium executable to skip browser installation.
@@ -57,7 +61,7 @@ The integration suite requires the isolated sandbox. It uses a disposable operat
 | --- | --- |
 | apps/web | Farm.js React routes, customer screens and public event rendering |
 | apps/api | NestJS HTTP boundary, Better Auth, claim transactions and SSE |
-| apps/worker | Database heartbeat and expired verification cleanup |
+| apps/worker | Hold expiry, payment verification, refund reconciliation and heartbeat |
 | packages/db | Postgres connections, Drizzle schema, migrations and fixtures |
 | packages/domain | Framework-independent membership and stream rules |
 | packages/contracts | Generated OpenAPI types and typed HTTP client |
