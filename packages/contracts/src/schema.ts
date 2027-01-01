@@ -949,6 +949,7 @@ export interface components {
             expiresAt: string;
         };
         Hold: {
+            termsRevision?: number;
             /** Format: uuid */
             performanceId?: string;
             lines?: {
@@ -978,6 +979,19 @@ export interface components {
             performanceId: string;
             /** Format: uuid */
             holdId: string;
+            eventTitle: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            serverTime: string;
+            lines: {
+                /** Format: uuid */
+                seatId: string;
+                label: string;
+                priceMinor: number;
+            }[];
             revision: number;
             /** @enum {string} */
             currency: "ETB";
@@ -2229,7 +2243,10 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    provider: "chapa";
+                    provider: "sandbox";
+                    revision: number;
+                    /** @enum {string} */
+                    scenario: "approve" | "decline" | "delayed" | "mismatch";
                 };
             };
         };

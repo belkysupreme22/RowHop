@@ -36,6 +36,13 @@
       "when": 1798788642257,
       "tag": "0004_link_nonce",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798789335784,
+      "tag": "0005_payments",
+      "breakpoints": true
     }
   ]
 }

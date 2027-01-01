@@ -211,3 +211,118 @@ export const groupCommands = pgTable(
   },
   (t) => [primaryKey({ columns: [t.actor, t.key] })],
 );
+
+export const orders = pgTable(
+  "booking_order",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    holdId: uuid("hold_id")
+      .notNull()
+      .unique()
+      .references(() => holds.id),
+    total: integer().notNull(),
+    revision: integer().notNull().default(1),
+    createdAt: instant("created_at").defaultNow(),
+  },
+  (t) => [check("positive_total", sql`${t.total}>0`)],
+);
+export const attempts = pgTable(
+  "payment_attempt",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id),
+    state: text().notNull().default("pending"),
+    createdAt: instant("created_at").defaultNow(),
+  },
+  (t) => [
+    check("attempt_state", sql`${t.state} in ('pending','declined','verified','review')`),
+    uniqueIndex("one_pending_payment").on(t.orderId).where(sql`state='pending'`),
+    uniqueIndex("one_applied_payment").on(t.orderId).where(sql`state='verified'`),
+  ],
+);
+export const checkoutCommands = pgTable(
+  "checkout_command",
+  {
+    actor: text().notNull(),
+    key: uuid().notNull(),
+    payload: text().notNull(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id),
+    attemptId: uuid("attempt_id").references(() => attempts.id),
+  },
+  (t) => [primaryKey({ columns: [t.actor, t.key] })],
+);
+// The sandbox provider ledger is separate from RowHop's accepted payment state.
+export const results = pgTable(
+  "sandbox_result",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    attemptId: uuid("attempt_id")
+      .notNull()
+      .references(() => attempts.id),
+    reference: uuid().notNull(),
+    merchant: text().notNull(),
+    currency: text().notNull(),
+    amount: integer().notNull(),
+    outcome: text().notNull(),
+    readyAt: instant("ready_at"),
+    processedAt: timestamp("processed_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("due_results").on(t.readyAt).where(sql`processed_at is null`),
+    check("result_state", sql`${t.outcome} in ('success','decline')`),
+  ],
+);
+export const receipts = pgTable("webhook_receipt", {
+  id: uuid().primaryKey(),
+  attemptId: uuid("attempt_id")
+    .notNull()
+    .references(() => attempts.id),
+  digest: text().notNull(),
+  receivedAt: instant("received_at").defaultNow(),
+});
+export const refunds = pgTable(
+  "refund_case",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    resultId: uuid("result_id")
+      .notNull()
+      .unique()
+      .references(() => results.id),
+    reason: text().notNull(),
+    state: text().notNull().default("requested"),
+    createdAt: instant("created_at").defaultNow(),
+    updatedAt: instant("updated_at").defaultNow(),
+  },
+  (t) => [check("refund_state", sql`${t.state} in ('requested','pending','succeeded','failed')`)],
+);
+export const simulatedRefunds = pgTable("sandbox_refund", {
+  caseId: uuid("case_id")
+    .primaryKey()
+    .references(() => refunds.id),
+  amount: integer().notNull(),
+  outcome: text().notNull().default("succeeded"),
+  readyAt: instant("ready_at"),
+});
+export const tickets = pgTable(
+  "ticket",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id),
+    performanceId: uuid("performance_id").notNull(),
+    seatId: uuid("seat_id").notNull(),
+    holder: text().notNull(),
+  },
+  (t) => [
+    unique().on(t.performanceId, t.seatId),
+    foreignKey({
+      columns: [t.performanceId, t.seatId],
+      foreignColumns: [inventory.performanceId, inventory.id],
+    }),
+  ],
+);

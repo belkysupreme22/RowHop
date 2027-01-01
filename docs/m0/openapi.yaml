@@ -1403,9 +1403,17 @@ paths:
                 provider:
                   type: string
                   enum:
-                    - chapa
+                    - sandbox
+                revision:
+                  type: integer
+                  minimum: 1
+                scenario:
+                  type: string
+                  enum: [approve, decline, delayed, mismatch]
               required:
                 - provider
+                - revision
+                - scenario
   /orders/{orderId}/attempts/{attemptId}:
     get:
       operationId: readAttempt
@@ -2744,6 +2752,7 @@ components:
       type: object
       additionalProperties: false
       properties:
+        termsRevision: {type: integer}
         performanceId:
           type: string
           format: uuid
@@ -2806,6 +2815,19 @@ components:
         holdId:
           type: string
           format: uuid
+        eventTitle: {type: string}
+        startsAt: {type: string, format: date-time}
+        expiresAt: {type: string, format: date-time}
+        serverTime: {type: string, format: date-time}
+        lines:
+          type: array
+          items:
+            type: object
+            required: [seatId, label, priceMinor]
+            properties:
+              seatId: {type: string, format: uuid}
+              label: {type: string}
+              priceMinor: {type: integer}
         revision:
           type: integer
           minimum: 0
@@ -2853,6 +2875,11 @@ components:
             type: string
             format: uuid
       required:
+        - eventTitle
+        - startsAt
+        - expiresAt
+        - serverTime
+        - lines
         - id
         - performanceId
         - holdId
