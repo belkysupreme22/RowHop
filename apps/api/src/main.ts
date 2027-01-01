@@ -1,16 +1,17 @@
 import { Booking } from "./booking";
+import { Checkout } from "./checkout";
 import { Groups } from "./groups";
 import "reflect-metadata";
 import { randomUUID } from "node:crypto";
 import { HttpException, Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { toNodeHandler } from "better-auth/node";
-import { json, type NextFunction, type Request, type Response } from "express";
+import { json, type NextFunction, type Request, type Response, raw } from "express";
 import { customers, providers, staff } from "./auth";
 import { Routes } from "./routes";
 import { Streams } from "./streams";
 
-@Module({ controllers: [Routes, Streams, Booking, Groups] })
+@Module({ controllers: [Routes, Streams, Booking, Groups, Checkout] })
 class Api {}
 const app = await NestFactory.create(Api, { bodyParser: false });
 const customerHandler = toNodeHandler(customers);
@@ -43,6 +44,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   if (req.method === "POST" && staffPaths.has(req.path)) return staffHandler(req, res);
   next();
 });
+app.use("/api/v1/webhooks/sandbox", raw({ type: "application/json", limit: "16kb" }));
 app.use(json({ limit: "16kb" }));
 app.useGlobalFilters({
   catch(error, host) {

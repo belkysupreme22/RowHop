@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import { pool, sweep } from "@rowhop/db";
+import { pool, reconcilePayments, sweep } from "@rowhop/db";
 
 let running = true;
 process.on("SIGTERM", () => {
@@ -8,6 +8,7 @@ process.on("SIGTERM", () => {
 while (running) {
   try {
     await sweep();
+    await reconcilePayments();
     await pool.query(`insert into worker_heartbeat(name,seen_at) values('sandbox',now())
 on conflict(name) do update set seen_at=now()`);
     await pool.query("delete from verification where \"expiresAt\" < now()-interval '1 day'");

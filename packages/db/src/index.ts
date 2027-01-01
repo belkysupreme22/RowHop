@@ -24,3 +24,4 @@ export async function transaction<T>(work: (db: import("pg").PoolClient) => Prom
   }
 }
 export { expireLocked, lockShow, publishChange, sweep } from "./availability";
+export { merchant, reconcilePayments, settle } from "./settlement";

@@ -29,7 +29,7 @@ function quoteView(q: {
     totalMinor: q.lines.reduce((sum, l) => sum + l.priceMinor, 0),
   };
 }
-const holdsSql = `select h.id,h.performance_id as "performanceId",q.lines,h.quote_id as "quoteId",h.expires_at as "expiresAt",clock_timestamp() as "serverTime",
+const holdsSql = `select h.id,h.performance_id as "performanceId",q.lines,q.terms as "termsRevision",(select id from booking_order where hold_id=h.id) as "orderId",h.quote_id as "quoteId",h.expires_at as "expiresAt",clock_timestamp() as "serverTime",
 case when h.state='active' and h.expires_at<=clock_timestamp() then 'expired' else h.state end as state,
 jsonb_path_query_array(q.lines,'$[*].seatId') as "seatIds"
 from seat_hold h join quote q on h.quote_id=q.id where h.actor=$1`;
@@ -182,6 +182,11 @@ export function release(actor: string, key: string, holdId: string) {
     if (!h) throw new NotFoundException();
     await lockShow(db, h.performance_id);
     await expireLocked(db, h.performance_id);
+    const processing = await db.query(
+      "select 1 from booking_order o join payment_attempt a on a.order_id=o.id where o.hold_id=$1 and a.state in ('pending','review','verified')",
+      [holdId],
+    );
+    if (processing.rowCount) throw new ConflictException();
     const changed = await db.query(
       "update seat_hold set state='released',release_key=$2 where id=$1 and state='active'",
       [holdId, key],
