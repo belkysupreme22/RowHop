@@ -2841,7 +2841,7 @@ components:
       type: object
       additionalProperties: false
       properties:
-        cancellationState: {type: [string, "null"], enum: [requested, approved, denied, null]}
+        cancellationState: {type: string, nullable: true, enum: [requested, approved, denied, null]}
         id:
           type: string
           format: uuid
