@@ -6,6 +6,12 @@ import { cleanup } from "./checkout-fixtures";
 import { login, review } from "./journeys";
 import { venueFlow } from "./venue-flow";
 
+const reverse = process.argv.includes("--reverse");
+const retain = process.argv.includes("--retain-drill");
+if (retain) {
+  assert.equal(process.env.ORIGIN, "http://127.0.0.1:4910");
+  assert.equal(new URL(process.env.DATABASE_URL ?? "").host, "127.0.0.1:4912");
+}
 const baseURL = process.env.ORIGIN;
 assert.equal(process.env.ROWHOP_ENV, "sandbox");
 assert.ok(baseURL && new URL(baseURL).hostname === "127.0.0.1");
@@ -19,7 +25,7 @@ const errors: string[] = [];
 async function phone() {
   const context = await browser.newContext({
     baseURL,
-    viewport: { width: 390, height: 844 },
+    viewport: reverse ? { width: 360, height: 800 } : { width: 390, height: 844 },
     hasTouch: true,
     isMobile: true,
     reducedMotion: "reduce",
@@ -96,7 +102,8 @@ async function journey(stadium: boolean) {
   const amount = stadium ? "1,600" : "700";
   await shot(stadium ? "stadium" : "cinema");
   await review(host);
-  if (!stadium) {
+  const delayed = stadium !== reverse;
+  if (!delayed) {
     await tap(host, "Decline");
     await tap(host, `Pay ETB ${amount}`);
     await host.getByRole("heading", { name: "Payment declined" }).waitFor();
@@ -126,7 +133,7 @@ async function journey(stadium: boolean) {
   await shot("confirmed");
   const orderId = new URL(host.url()).searchParams.get("id");
   const count = await pool.query("select state from payment_attempt where order_id=$1", [orderId]);
-  assert.equal(count.rowCount, stadium ? 1 : 2);
+  assert.equal(count.rowCount, delayed ? 1 : 2);
   assert.equal(count.rows.filter((r) => r.state === "verified").length, 1);
   assert.equal(
     (
@@ -149,11 +156,11 @@ async function journey(stadium: boolean) {
   }
   await host.unroute("**/events/*/performances");
   assert.ok(orderId);
-  await venueFlow(await phone(), host, stadium ? guest : host, id, title, orderId, stadium);
+  await venueFlow(await phone(), host, stadium ? guest : host, id, title, orderId, delayed);
   if (stadium) {
     await guest.goto(link);
     await tap(guest, "Accept invitation");
-    await guest.getByText(/This plan has been cancelled/).waitFor();
+    await guest.getByText(delayed ? /This plan has been cancelled/ : /Booking confirmed/).waitFor();
   }
   console.log(title, "verified from discovery through checkout and wallet");
 }
@@ -170,6 +177,6 @@ try {
   const users = (await pool.query('select id from "user" where email=any($1)', [emails])).rows.map(
     (r) => r.id,
   );
-  await cleanup(shows, users);
+  if (!retain) await cleanup(shows, users);
   await pool.end();
 }

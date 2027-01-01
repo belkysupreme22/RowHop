@@ -80,7 +80,7 @@ export async function venueFlow(
     console.log(
       title,
       approve
-        ? "guest QR revoked and refund confirmed"
+        ? "wallet QR revoked and refund confirmed"
         : "restored QR admitted once, duplicate refused",
     );
   } finally {
