@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { createHmac, randomUUID } from "node:crypto";
 import { betterAuth } from "better-auth";
 import { testUtils } from "better-auth/plugins";
@@ -208,6 +209,16 @@ async function run(stadium: boolean) {
 try {
   await run(false);
   await run(true);
+  const report = execFileSync(
+    process.execPath,
+    ["--import", "tsx", "packages/db/src/payment-report.ts"],
+    { encoding: "utf8" },
+  );
+  assert.match(report, /balanced/);
+  assert.match(report, /review case/);
+  assert.match(report, /failed/);
+  assert.match(report, /mismatch/);
+  console.log("Read-only report found settled orders, verification exceptions and failed refunds");
 } finally {
   await cleanup(shows, users);
   await pool.end();
