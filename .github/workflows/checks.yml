@@ -35,5 +35,6 @@ jobs:
           node --import tsx tests/posters.ts
           node --import tsx tests/group-flow.ts
           node --import tsx tests/checkout-flow.ts
+          node --import tsx tests/checkout-flow.ts --reverse
       - if: always()
         run: docker compose down

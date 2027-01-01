@@ -4,7 +4,8 @@ import { chromium } from "playwright-core";
 import { execFile } from "node:child_process";
 import { once } from "node:events";
 
-async function measure() {
+const venue = process.argv.includes("--cinema") ? "cinema" : "stadium";
+async function measure(venue) {
   const frame = document.querySelector("iframe");
   const world = frame.contentDocument.querySelector("#world");
   const win = frame.contentWindow;
@@ -32,7 +33,11 @@ async function measure() {
   for (const mode of ["watch", "turn", "compare"]) {
     const split = mode === "compare";
     win.postMessage(
-      { type: "seat", seat: "213-9-19", reference: split ? "108-6-20" : "" },
+      {
+        type: "seat",
+        seat: venue === "cinema" ? "F8" : "213-9-19",
+        reference: split ? (venue === "cinema" ? "F9" : "108-6-20") : "",
+      },
       location.origin,
     );
     frame.style.height = split ? "350px" : "220px";
@@ -59,7 +64,14 @@ async function measure() {
       intervals,
     });
   }
-  return { agent: navigator.userAgent, width: innerWidth, dpr: devicePixelRatio, readyMs, results };
+  return {
+    venue,
+    agent: navigator.userAgent,
+    width: innerWidth,
+    dpr: devicePixelRatio,
+    readyMs,
+    results,
+  };
 }
 const app = express();
 const port = process.env.SIMULATOR ? 4818 : 4817;
@@ -68,8 +80,8 @@ app.use(express.static("apps/web/public"));
 app.get("/measure", (_, res) =>
   res
     .type("html")
-    .send(`<meta name="viewport" content="width=device-width,initial-scale=1"><body style="background:#161718"><iframe style="border:0;width:350px;height:220px" src="/stadium/view.html"></iframe>
-<script>onload=async()=>{let body;try{body=await (${measure})()}catch(e){body={error:e.message}}await fetch('/result',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)})}</script>`),
+    .send(`<meta name="viewport" content="width=device-width,initial-scale=1"><body style="background:#161718"><iframe style="border:0;width:350px;height:220px" src="/${venue}/view.html"></iframe>
+<script>onload=async()=>{let body;try{body=await (${measure})("${venue}")}catch(e){body={error:e.message}}await fetch('/result',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)})}</script>`),
 );
 const server = app.listen(port, "127.0.0.1");
 await once(server, "listening");
@@ -84,9 +96,13 @@ try {
   });
   if (process.env.SIMULATOR) {
     // Keep the HTTP server responsive while Safari launches.
-    execFile("xcrun", ["simctl", "openurl", process.env.SIMULATOR, origin + "/measure"], (error) => {
-      if (error) console.error(error.message);
-    });
+    execFile(
+      "xcrun",
+      ["simctl", "openurl", process.env.SIMULATOR, origin + "/measure"],
+      (error) => {
+        if (error) console.error(error.message);
+      },
+    );
   } else {
     browser = await chromium.launch({
       executablePath: process.env.CHROME,
