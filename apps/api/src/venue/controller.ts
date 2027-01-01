@@ -51,7 +51,7 @@ export class Venue {
     const actor = await operator(req);
     return (
       await pool.query(
-        `select c.id,c.order_id "orderId",coalesce(r.state,c.state) state,o.total "amountMinor",c.reason,e.title "eventTitle",p.starts_at "startsAt"
+        `select c.id,c.order_id "orderId",case when c.state='approved' and r.state='requested' then 'approved' else coalesce(r.state,c.state) end state,o.total "amountMinor",c.reason,e.title "eventTitle",p.starts_at "startsAt"
  from cancellation c join booking_order o on o.id=c.order_id join seat_hold h on h.id=o.hold_id
  join performance p on p.id=h.performance_id join event e on e.id=p.event_id
  join cinema_layout l on p.layout_id=l.id join operator_grant g on g.venue_id=l.venue and g.user_id=$1

@@ -1,0 +1,10 @@
+.venue{max-width:570px;margin:auto}.staffbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.staffbar a,.assign summary{color:var(--gold);font-size:14px;font-weight:650}
+.assign{background:#222325;padding:14px 16px;border-radius:16px;margin-bottom:22px;max-height:270px;overflow:auto}
+.assign button{display:block;text-align:left;margin-top:6px;width:100%}
+.venue summary{cursor:pointer}.venue video{width:100%;border-radius:16px}
+.venue h2{font-size:22px;margin-top:26px}.venue form{margin:18px 0;max-width:none}
+.venue input{margin-bottom:14px}
+.verdict{padding:20px;border-radius:18px;background:#502f29}.verdict[data-admit=true]{background:#164433}
+.verdict h2{font-size:28px;margin:6px 0}.op-item{border-top:1px solid #38393a;padding:14px 0}
+.op-item button{margin:5px 6px 0 0}.op-item p{overflow-wrap:anywhere}.op-item details{margin:12px 0}
