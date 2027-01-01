@@ -208,9 +208,10 @@ export function Board({
             {p.members.map((m) => (
               <Member
                 key={m.id}
+                plan={p}
                 mine={m.id === mine.id}
                 m={m}
-                edit={host && open && m.id !== mine.id ? (change) => edit(m.id, change) : undefined}
+                edit={host && open ? (change) => edit(m.id, change) : undefined}
               />
             ))}
           </fieldset>
@@ -219,7 +220,7 @@ export function Board({
               {!ready && (
                 <p>
                   {p.members.some((m) => !m.available)
-                    ? "A seat is unavailable. Release it or start a new plan."
+                    ? "A seat is unavailable. Change the seat or release it."
                     : "Resolve all waiting or declined seats to continue."}
                 </p>
               )}

@@ -11,3 +11,7 @@
 .going,.declined,.waiting{padding:4px 10px;border-radius:18px;background:#2b2c2d;font-size:12px;font-weight:600;text-transform:capitalize}
 .going{color:#adddc0}.declined{color:#ffac94}.waiting{color:#ffdf79}
 .group .preview{margin-bottom:15px}
+.alternative{display:block;width:100%;margin:6px 0;padding:10px 8px;font-size:13px}
+
+.group .paybar:has(button:disabled){position:static}
+.group .friend{scroll-margin-bottom:110px}
