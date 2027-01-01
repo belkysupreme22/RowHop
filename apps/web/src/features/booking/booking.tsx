@@ -340,6 +340,26 @@ export function Booking() {
               <p>
                 {day(show)} · {time(show)} · {venue}
               </p>
+              {stage === "view" && party > 1 && (
+                <button
+                  type="button"
+                  className="draft"
+                  disabled={!valid || stale}
+                  onClick={() => {
+                    try {
+                      sessionStorage.setItem(
+                        "group-draft",
+                        JSON.stringify({ show, title, venue, seats, key: crypto.randomUUID() }),
+                      );
+                      location.assign("/groups");
+                    } catch {
+                      notice("Allow tab storage to start a group.");
+                    }
+                  }}
+                >
+                  Plan with friends
+                </button>
+              )}
               {seats.map((s) => (
                 <div key={s.id} className="line">
                   <span>{seatName(s.label)}</span>

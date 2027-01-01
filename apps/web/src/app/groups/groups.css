@@ -1,0 +1,13 @@
+.group h2{font-size:18px;letter-spacing:-.5px}
+.group fieldset{padding:0;min-width:0;border:0;margin:0}
+.friend{border-top:1px solid #393a3b;padding:14px 0;overflow-wrap:anywhere}
+.friend .bar b{min-width:0}.friend p{margin:5px 0;font-size:13px}
+.group label{display:block;font-size:14px;margin:12px 0}
+.group input{padding:12px}
+.group summary{color:var(--gold);cursor:pointer;padding:10px 0;font-weight:600;font-size:14px}
+.group .options{display:flex;flex-wrap:wrap;gap:5px}
+.group .options button{font-size:13px;padding:10px 13px}
+.group form{margin:12px 0}
+.going,.declined,.waiting{padding:4px 10px;border-radius:18px;background:#2b2c2d;font-size:12px;font-weight:600;text-transform:capitalize}
+.going{color:#adddc0}.declined{color:#ffac94}.waiting{color:#ffdf79}
+.group .preview{margin-bottom:15px}

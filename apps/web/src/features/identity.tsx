@@ -3,6 +3,7 @@ import { Link } from "@farm.js/core";
 import { client, type Model } from "@rowhop/contracts";
 import { useEffect, useState } from "react";
 import { readDraft } from "./draft";
+import { InviteInfo, PlanLinks } from "./groups/links";
 import { HoldLinks } from "./hold-links";
 import { resumeInvite, Social } from "./social";
 
@@ -138,6 +139,15 @@ export function Private({ join = false }: { join?: boolean }) {
         body: { token },
       })
       .catch(() => null);
+    if (result?.data) {
+      const { data } = await client().GET("/plans/{planId}", {
+        params: { path: { planId: result.data.planId } },
+      });
+      if (data) {
+        location.replace(`/groups?id=${data.id}`);
+        return;
+      }
+    }
     notice(
       result?.data
         ? "Invitation accepted."
@@ -149,14 +159,17 @@ export function Private({ join = false }: { join?: boolean }) {
   if (profile === undefined) return <p role="status">{message || "Checking your account…"}</p>;
   if (!profile)
     return join ? (
-      <Login
-        invitation={token}
-        onSuccess={() =>
-          client()
-            .GET("/me")
-            .then(({ data }) => setProfile(data ?? null))
-        }
-      />
+      <>
+        <InviteInfo token={token} />
+        <Login
+          invitation={token}
+          onSuccess={() =>
+            client()
+              .GET("/me")
+              .then(({ data }) => setProfile(data ?? null))
+          }
+        />
+      </>
     ) : (
       <section>
         <h1>My tickets</h1>
@@ -170,6 +183,7 @@ export function Private({ join = false }: { join?: boolean }) {
     <section>
       <small>{profile.email}</small>
       <h1>{join ? "Your invitation" : "My tickets"}</h1>
+      {join && <InviteInfo token={token} />}
       {join ? (
         <button
           className="primary"
@@ -182,6 +196,7 @@ export function Private({ join = false }: { join?: boolean }) {
       ) : (
         <>
           <HoldLinks />
+          <PlanLinks />
           <p>No tickets issued yet.</p>
           {title && draft && (
             <Link className="primary" href={`/events/${draft.eventId}`}>

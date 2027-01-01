@@ -38,7 +38,9 @@ export function Social({ invitation }: { invitation?: string }) {
           ? new URLSearchParams(location.search).get("event") === "football"
             ? "/seats?event=football&resume=1"
             : "/seats?resume=1"
-          : "/tickets";
+          : location.pathname === "/groups"
+            ? `/groups${location.search}`
+            : "/tickets";
       const response = await fetch("/api/auth/sign-in/social", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
