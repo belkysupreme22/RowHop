@@ -10,6 +10,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -30,6 +31,8 @@ export const plans = pgTable("plan", {
   eventId: uuid("event_id")
     .notNull()
     .references(() => events.id),
+  performanceId: uuid("performance_id").references(() => shows.id),
+  cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
   tokenDigest: text("token_digest").unique().notNull(),
   expiresAt: instant("expires_at"),
   version: integer().notNull().default(1),
@@ -41,11 +44,22 @@ export const members = pgTable(
     planId: uuid("plan_id")
       .notNull()
       .references(() => plans.id),
+    displayName: text("display_name").notNull().default("Guest"),
+    role: text().notNull().default("friend"),
+    vote: text().notNull().default("waiting"),
+    seatId: uuid("seat_id"),
+    price: integer(),
     email: text().notNull(),
     userId: text("user_id"),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
   },
-  (t) => [unique().on(t.planId, t.email), unique().on(t.planId, t.userId)],
+  (t) => [
+    unique().on(t.planId, t.email),
+    unique().on(t.planId, t.userId),
+    check("member_role", sql`${t.role} in ('friend','organiser','extra')`),
+    check("member_vote", sql`${t.vote} in ('waiting','going','declined')`),
+    uniqueIndex("assigned_seat").on(t.planId, t.seatId).where(sql`revoked_at is null`),
+  ],
 );
 export const claims = pgTable(
   "claim_receipt",
@@ -120,6 +134,8 @@ export const quotes = pgTable(
     performanceId: uuid("performance_id")
       .notNull()
       .references(() => shows.id),
+    planId: uuid("plan_id").references(() => plans.id),
+    planVersion: integer("plan_version"),
     lines: jsonb().notNull(),
     terms: integer().notNull(),
     expiresAt: instant("expires_at"),
@@ -180,4 +196,17 @@ export const inventory = pgTable(
       sql`${t.price}>=0 and ${t.status} in ('available','held','sold','blocked') and (${t.status}='held')=(${t.holdId} is not null)`,
     ),
   ],
+);
+
+export const groupCommands = pgTable(
+  "group_command",
+  {
+    actor: text().notNull(),
+    key: uuid().notNull(),
+    fingerprint: text().notNull(),
+    planId: uuid("plan_id")
+      .notNull()
+      .references(() => plans.id),
+  },
+  (t) => [primaryKey({ columns: [t.actor, t.key] })],
 );

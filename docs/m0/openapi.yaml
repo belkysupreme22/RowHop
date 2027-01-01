@@ -2411,6 +2411,12 @@ components:
         seatId:
           type: string
           format: uuid
+        label:
+          type: string
+        priceMinor:
+          type: integer
+        available:
+          type: boolean
         role:
           type: string
           enum:
@@ -2460,6 +2466,19 @@ components:
             - paid
             - expired
             - cancelled
+        viewerId:
+          type: string
+          format: uuid
+        eventTitle:
+          type: string
+        venueName:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+        holdId:
+          type: string
+          format: uuid
         members:
           type: array
           items:

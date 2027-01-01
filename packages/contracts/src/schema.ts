@@ -829,6 +829,9 @@ export interface components {
             displayName: string;
             /** Format: uuid */
             seatId: string;
+            label?: string;
+            priceMinor?: number;
+            available?: boolean;
             /** @enum {string} */
             role: "organiser" | "friend" | "extra";
             /** @enum {string} */
@@ -845,6 +848,14 @@ export interface components {
             revision: number;
             /** @enum {string} */
             state: "planning" | "held" | "paid" | "expired" | "cancelled";
+            /** Format: uuid */
+            viewerId?: string;
+            eventTitle?: string;
+            venueName?: string;
+            /** Format: date-time */
+            startsAt?: string;
+            /** Format: uuid */
+            holdId?: string;
             members: components["schemas"]["Member"][];
             /** Format: date-time */
             expiresAt: string;
