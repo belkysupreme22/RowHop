@@ -23,6 +23,11 @@ export const customers = betterAuth({
   onAPIError: { errorURL: `${origin}/login?failed=1` },
   plugins: [
     emailOTP({
+      // Local browsers, tests and invited guests share a single loopback bucket.
+      rateLimit:
+        process.env.ROWHOP_ENV === "sandbox" && origin === "http://127.0.0.1:4810"
+          ? { window: 60, max: 15 }
+          : undefined,
       expiresIn: 300,
       allowedAttempts: 4,
       storeOTP: "hashed",

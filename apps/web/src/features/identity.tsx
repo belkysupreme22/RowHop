@@ -8,27 +8,47 @@ import { HoldLinks } from "./hold-links";
 import { Wallet } from "./payments/wallet";
 import { resumeInvite, Social } from "./social";
 
+class SignInFailure extends Error {
+  constructor(
+    readonly status: number,
+    readonly wait: number,
+  ) {
+    super("Sign-in failed");
+  }
+}
 async function post(path: string, body: object) {
   const result = await fetch(`/api/auth/${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  if (!result.ok) throw Error();
+  if (!result.ok)
+    throw new SignInFailure(
+      result.status,
+      Number(result.headers.get("x-retry-after") ?? result.headers.get("retry-after")) || 60,
+    );
 }
 export function Login({ onSuccess, invitation }: { onSuccess?: () => void; invitation?: string }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
+  const [wait, retry] = useState(0);
+  const sandbox = ready && location.origin === "http://127.0.0.1:4810";
+  useEffect(() => {
+    if (!wait) return;
+    const timer = setTimeout(() => retry(wait - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function submit() {
+    if (busy || wait || !ready) return;
     setBusy(true);
     try {
       if (!sent) {
-        await post("email-otp/send-verification-otp", { email, type: "sign-in" });
+        await post("email-otp/send-verification-otp", { email: email.trim(), type: "sign-in" });
         setSent(true);
         setError("");
       } else {
@@ -36,12 +56,22 @@ export function Login({ onSuccess, invitation }: { onSuccess?: () => void; invit
         if (onSuccess) onSuccess();
         else location.replace("/tickets");
       }
-    } catch {
-      setError(
-        sent
-          ? "Check your code or request a new one."
-          : "Could not send your code. Please try again.",
-      );
+    } catch (e) {
+      if (e instanceof SignInFailure && e.status === 429) {
+        retry(Math.max(1, Math.ceil(e.wait)));
+        setError("");
+      } else
+        setError(
+          !(e instanceof SignInFailure)
+            ? "Can’t reach RowHop. Check your connection and retry."
+            : e.status >= 500
+              ? "The sign-in service is temporarily unavailable. Please retry shortly."
+              : e.status === 403
+                ? "Sign-in was refused. Reopen RowHop at its original address."
+                : sent
+                  ? "Check the latest code or request a new one."
+                  : "Check the email address and try again.",
+        );
     } finally {
       setBusy(false);
     }
@@ -81,8 +111,23 @@ export function Login({ onSuccess, invitation }: { onSuccess?: () => void; invit
           />
         </label>
       )}
+      {sandbox && (
+        <p>
+          Sandbox codes arrive in the{" "}
+          <a
+            style={{ color: "var(--gold)" }}
+            target="_blank"
+            rel="noreferrer"
+            href="http://127.0.0.1:4811/"
+          >
+            local inbox ↗
+          </a>
+          . Open the newest message for your address.
+        </p>
+      )}
+      {wait > 0 && <p role="status">Too many requests. Try again in {wait}s.</p>}
       {error && <p role="alert">{error}</p>}
-      <button disabled={busy} className="primary" type="submit">
+      <button disabled={!ready || busy || wait > 0} className="primary" type="submit">
         {sent ? "Verify code" : "Send code"}
       </button>
       {sent && (
