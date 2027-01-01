@@ -20,7 +20,9 @@ export function playback(renderer,world,draw,onRunning){
   // longer stall so there is never a backlog of frames to reproduce.
   due=ms?Math.max(now,due+1000/rate):now+1000/rate
   if(ms>0){
-   elapsed+=ms
+   // Resizing two depth targets can stall a frame. Bound the effect of
+   // isolated stalls on quality, while sustained slow frames still count.
+   elapsed+=Math.min(ms,2000/rate)
    if(++samples>=24){
     if(elapsed/samples>1250/rate){
      stable=0
