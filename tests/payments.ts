@@ -3,7 +3,8 @@ import { createHmac, randomUUID } from "node:crypto";
 import { betterAuth } from "better-auth";
 import { testUtils } from "better-auth/plugins";
 import { customers, origin } from "../apps/api/src/auth";
-import { pool, reconcilePayments, required, transaction } from "../packages/db/src";
+import { pool, reconcilePayments, required } from "../packages/db/src";
+import { cleanup } from "./checkout-fixtures";
 
 assert.equal(process.env.ROWHOP_ENV, "sandbox");
 assert.equal(new URL(origin).hostname, "127.0.0.1");
@@ -198,28 +199,6 @@ try {
   await run(false);
   await run(true);
 } finally {
-  await transaction(async (db) => {
-    const orders =
-      "select o.id from booking_order o join seat_hold h on h.id=o.hold_id where h.performance_id=any($1)";
-    const attempts = `select id from payment_attempt where order_id in (${orders})`;
-    const results = `select id from sandbox_result where attempt_id in (${attempts})`;
-    const clean = async (table: string, filter: string) =>
-      db.query(`delete from ${table} where ${filter}`, [shows]);
-    await clean(
-      "sandbox_refund",
-      `case_id in (select id from refund_case where result_id in (${results}))`,
-    );
-    await clean("refund_case", `result_id in (${results})`);
-    for (const table of ["webhook_receipt", "sandbox_result"])
-      await clean(table, `attempt_id in (${attempts})`);
-    for (const table of ["checkout_command", "payment_attempt", "ticket"])
-      await clean(table, `order_id in (${orders})`);
-    await clean("outbox_event", `resource_id in (${orders}) or resource_id=any($1)`);
-    await clean("booking_order", `id in (${orders})`);
-    for (const table of ["performance_seat", "seat_hold", "quote"])
-      await clean(table, "performance_id=any($1)");
-    await clean("performance", "id=any($1)");
-    await db.query('delete from "user" where id=any($1)', [users]);
-  });
+  await cleanup(shows, users);
   await pool.end();
 }
