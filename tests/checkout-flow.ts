@@ -127,7 +127,7 @@ async function journey(stadium: boolean) {
     assert.equal(await host.getByRole("button", { name: /Pay ETB/ }).count(), 0);
     await shot("pending");
     await host.goto("/tickets");
-    await host.getByText(/Addis Derby .*Checking payment/).click();
+    await host.getByText(new RegExp(`${title} .*Checking payment`)).click();
   }
   await host.getByRole("heading", { name: "Booking confirmed" }).waitFor();
   await shot("confirmed");
