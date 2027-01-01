@@ -169,8 +169,6 @@ export function cinema(world){
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
  let active=seats[87],reference=null,yaw=0,pitch=0,zoom=1
  function view(seat,y,w,h){
-  renderer.setViewport(0,y,w,h)
-  renderer.setScissor(0,y,w,h)
   camera.aspect=w/h
   camera.fov=clamp(2*Math.atan(1.04/camera.aspect)*180/Math.PI,42,87)
   camera.zoom=zoom
@@ -181,6 +179,10 @@ export function cinema(world){
   camera.updateMatrixWorld()
   frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
   film.project(seconds,frustum.intersectsBox(screenBounds))
+  // Setting a render target floors fractional viewport dimensions. Restore
+  // the pane after projecting so film frames use the same rounding throughout.
+  renderer.setViewport(0,y,w,h)
+  renderer.setScissor(0,y,w,h)
   halo.material.uniforms.intensity.value=film.material.color.r*(seconds%18<9?1:.48)
   viewers(camera,seconds,film.material.color.r)
   const key=[seat.x,seat.y,seat.z,zoom,w,h,Boolean(turn)].join('/')
