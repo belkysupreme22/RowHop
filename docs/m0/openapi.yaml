@@ -2841,6 +2841,7 @@ components:
       type: object
       additionalProperties: false
       properties:
+        cancellationState: {type: [string, "null"], enum: [requested, approved, denied, null]}
         id:
           type: string
           format: uuid
@@ -3120,6 +3121,9 @@ components:
       type: object
       additionalProperties: false
       properties:
+        reason: {type: string}
+        eventTitle: {type: string}
+        startsAt: {type: string, format: date-time}
         id:
           type: string
           format: uuid

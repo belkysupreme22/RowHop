@@ -2,6 +2,12 @@ import type { Model } from "@rowhop/contracts";
 export function Status({ order: o, seconds }: { order: Model["Order"]; seconds: number }) {
   const active = o.state === "awaiting_payment" && seconds > 0;
   const confirmed = o.state === "confirmed";
+  if (o.state === "cancellation_pending")
+    return (
+      <p role="status">
+        All passes are suspended while the venue reviews your request. No refund has been issued.
+      </p>
+    );
   const message = confirmed
     ? `Payment verified · ${o.ticketIds.length} ${o.ticketIds.length === 1 ? "seat" : "seats"} booked. Sandbox only.`
     : o.paymentState === "pending"
@@ -9,7 +15,9 @@ export function Status({ order: o, seconds }: { order: Model["Order"]; seconds: 
       : o.paymentState === "review"
         ? "We couldn’t apply this payment. No tickets were issued. Don’t pay again."
         : o.state === "cancelled"
-          ? "Seats released."
+          ? o.paymentState === "verified"
+            ? "All passes have been revoked."
+            : "Seats released."
           : !active
             ? "Your hold expired. Pick new seats to continue."
             : o.paymentState === "declined"
@@ -26,9 +34,13 @@ export function Status({ order: o, seconds }: { order: Model["Order"]; seconds: 
       {o.refundState !== "none" && (
         <p role="alert">
           {o.refundState === "requested"
-            ? "Payment needs manual review."
+            ? o.state === "cancelled"
+              ? "Refund requested."
+              : "Payment needs manual review."
             : o.refundState === "succeeded"
-              ? "Surplus payment refunded."
+              ? o.state === "cancelled"
+                ? "Refund completed."
+                : "Surplus payment refunded."
               : o.refundState === "failed"
                 ? "Refund failed. The case remains open for review."
                 : "Refund in progress."}

@@ -36,3 +36,11 @@ select{color:inherit;background:#292a2c;border:1px solid #454647;border-radius:2
 .social{display:block;width:100%;margin-top:12px;padding:14px;border:1px solid #494a4c}.divider{display:flex;align-items:center;gap:14px;font-size:13px;margin:22px 0}.divider:before,.divider:after{content:"";background:#404142;height:1px;flex:1}
 .wallet-ticket{background:#232425;margin:16px 0;border-radius:18px;padding:18px 20px;border-left:4px solid var(--gold)}
 .wallet-ticket h2{font-size:22px;margin:6px 0}.wallet-ticket p{margin:4px 0 10px}.wallet-ticket b{display:block;border-top:1px dashed #555;padding-top:10px}
+.wallet-ticket:not([data-state=valid]){border-left-color:#73767a}
+.wallet-ticket:not([data-state=valid]) small{color:#dfdfdc}
+.wallet-ticket .primary{margin:14px 0 0}
+.pass-code{text-align:center;margin-top:16px}
+.pass-code svg{border-radius:12px;max-width:100%;height:auto}
+.cancel-order{border-top:1px dashed #494a4b;margin-top:20px;padding-top:12px}
+.cancel-order summary{cursor:pointer;color:var(--gold)}
+.cancel-order button{margin-top:14px}

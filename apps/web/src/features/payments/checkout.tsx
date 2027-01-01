@@ -1,8 +1,10 @@
 "use client";
+
 import { client, type Model } from "@rowhop/contracts";
 import { useEffect, useRef, useState } from "react";
 import { when } from "../groups/links";
 import { money, seatName } from "../schedule";
+import { Cancel } from "./cancel";
 import { Status } from "./status";
 
 const api = client();
@@ -141,13 +143,17 @@ export function Checkout() {
           <h1>
             {confirmed
               ? "Booking confirmed"
-              : pending
-                ? "Checking payment"
-                : canPay
-                  ? declined
-                    ? "Payment declined"
-                    : "Checkout"
-                  : "Order status"}
+              : order.state === "cancellation_pending"
+                ? "Cancellation under review"
+                : order.state === "cancelled"
+                  ? "Booking cancelled"
+                  : pending
+                    ? "Checking payment"
+                    : canPay
+                      ? declined
+                        ? "Payment declined"
+                        : "Checkout"
+                      : "Order status"}
           </h1>
           <div className="stub">
             <div className="event-head">
@@ -217,7 +223,8 @@ export function Checkout() {
               </button>
             </>
           )}
-          {confirmed ? (
+          {confirmed && <Cancel order={order} refresh={() => refresh.current()} />}
+          {confirmed || order.state === "cancellation_pending" ? (
             <a className="primary" href="/tickets">
               View my tickets
             </a>

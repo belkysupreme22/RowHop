@@ -990,6 +990,8 @@ export interface components {
             orderId?: string;
         };
         Order: {
+            /** @enum {string|null} */
+            cancellationState?: "requested" | "approved" | "denied" | null;
             /** Format: uuid */
             id: string;
             /** Format: uuid */
@@ -1097,6 +1099,10 @@ export interface components {
             }[];
         };
         Refund: {
+            reason?: string;
+            eventTitle?: string;
+            /** Format: date-time */
+            startsAt?: string;
             /** Format: uuid */
             id: string;
             /** Format: uuid */
