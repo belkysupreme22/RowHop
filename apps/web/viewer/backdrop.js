@@ -1,9 +1,11 @@
+import {visibility} from './visible.js'
 import * as T from 'three'
 
 // A pure camera turn changes ray direction but leaves its origin fixed. Cache
 // a wider view during drags, including depth for occlusion by seats and rails.
 export function backdrop(renderer,scene,action,camera){
  const targets=[]
+ const cull=visibility()
  const uniforms={
   image:{value:null},depth:{value:null},rays:{value:new T.Matrix3()},
   lens:{value:new T.Vector2()},farDepth:{value:camera.far/(camera.far-camera.near)}
@@ -61,6 +63,8 @@ export function backdrop(renderer,scene,action,camera){
     saved.updateMatrixWorld()
     if(!project(saved))saved.rotation.copy(camera.rotation)
    }
+   saved.updateMatrixWorld()
+   cull(scene,saved)
    renderer.setRenderTarget(target)
    renderer.render(scene,saved)
    renderer.setRenderTarget(null)

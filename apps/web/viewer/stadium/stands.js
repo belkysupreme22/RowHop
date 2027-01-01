@@ -207,7 +207,7 @@ export function buildStands(scene,beam,block,sheets,action){
    for(const bank of banks)bank.visible=true
    for(const s of detailedSections(seat))banks[s*2+seat.tier].visible=false
    views[index].update(seat)
-   views.forEach(({local},i)=>{for(const m of local)m.visible=i===index&&m.count>0})
+   views.forEach(({local},i)=>{for(const m of local)m.visible=i===index})
   },
   toggle(value){
    filled=value
