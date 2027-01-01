@@ -132,9 +132,11 @@ export function Board({
           {open && <p>Proposed seats · No reservation yet. Reply by {when(p.expiresAt)}.</p>}
           {!open && (
             <p role="status">
-              {p.state === "held"
-                ? "The organiser is holding these seats. No payment taken."
-                : `This plan has ${p.state === "cancelled" ? "been cancelled" : "expired"}.`}
+              {p.state === "paid"
+                ? "Booking confirmed. Find your sandbox ticket in My tickets."
+                : p.state === "held"
+                  ? "The organiser is holding these seats. No payment taken."
+                  : `This plan has ${p.state === "cancelled" ? "been cancelled" : "expired"}.`}
             </p>
           )}
           {p.holdId && (

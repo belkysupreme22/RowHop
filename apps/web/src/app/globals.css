@@ -34,3 +34,5 @@ input{display:block;width:100%;margin-top:8px;border-radius:12px;padding:16px;fo
 @media(max-width:680px){header{padding:18px 0}main{padding:20px 0}main>.row{display:block;text-align:center}main>.row h1{font-size:18px;margin:0 0 15px}.tabs button{flex:1}article{display:block;margin:20px 0}.poster{max-width:330px;margin:0 auto 22px}article section{margin:auto}nav{gap:14px}.logo{font-size:19px}article h1,article h2{font-size:28px}p{font-size:14px;margin:10px 0}}
 select{color:inherit;background:#292a2c;border:1px solid #454647;border-radius:24px;padding:11px 14px;font:inherit}section label.row{margin-top:-24px;border-top:0;font-weight:600}
 .social{display:block;width:100%;margin-top:12px;padding:14px;border:1px solid #494a4c}.divider{display:flex;align-items:center;gap:14px;font-size:13px;margin:22px 0}.divider:before,.divider:after{content:"";background:#404142;height:1px;flex:1}
+.wallet-ticket{background:#232425;margin:16px 0;border-radius:18px;padding:18px 20px;border-left:4px solid var(--gold)}
+.wallet-ticket h2{font-size:22px;margin:6px 0}.wallet-ticket p{margin:4px 0 10px}.wallet-ticket b{display:block;border-top:1px dashed #555;padding-top:10px}

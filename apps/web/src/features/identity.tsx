@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { readDraft } from "./draft";
 import { InviteInfo, PlanLinks } from "./groups/links";
 import { HoldLinks } from "./hold-links";
+import { Wallet } from "./payments/wallet";
 import { resumeInvite, Social } from "./social";
 
 async function post(path: string, body: object) {
@@ -197,7 +198,7 @@ export function Private({ join = false }: { join?: boolean }) {
         <>
           <HoldLinks />
           <PlanLinks />
-          <p>No tickets issued yet.</p>
+          <Wallet />
           {title && draft && (
             <Link className="primary" href={`/events/${draft.eventId}`}>
               Resume {title} · {draft.party} {draft.party === 1 ? "ticket" : "tickets"}

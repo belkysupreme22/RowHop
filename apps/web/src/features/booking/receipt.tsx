@@ -7,6 +7,8 @@ export function Receipt({ hold, show }: { hold: Model["Hold"]; show?: Model["Sho
   const [seconds, tick] = useState(
     Math.ceil((Date.parse(hold.expiresAt) - Date.parse(hold.serverTime)) / 1000),
   );
+  const [busy, working] = useState(false);
+  const [orderId, link] = useState(hold.orderId);
   const [error, flag] = useState(false);
   const [state, change] = useState(hold.state);
   useEffect(() => {
@@ -20,6 +22,7 @@ export function Receipt({ hold, show }: { hold: Model["Hold"]; show?: Model["Sho
         .catch(() => null);
       if (result?.data) {
         change(result.data.state);
+        link(result.data.orderId);
         end =
           performance.now() +
           Date.parse(result.data.expiresAt) -
@@ -37,6 +40,21 @@ export function Receipt({ hold, show }: { hold: Model["Hold"]; show?: Model["Sho
       window.removeEventListener("focus", check);
     };
   }, [hold]);
+  async function checkout() {
+    if (busy) return;
+    working(true);
+    const result = await client()
+      .POST("/orders", {
+        params: { header: { "Idempotency-Key": hold.id } },
+        body: { holdId: hold.id, acceptedTermsRevision: hold.termsRevision ?? 1 },
+      })
+      .catch(() => null);
+    if (result?.data) location.assign(`/orders?id=${result.data.id}`);
+    else {
+      flag(true);
+      working(false);
+    }
+  }
   async function release() {
     const result = await client()
       .DELETE("/holds/{holdId}", {
@@ -59,9 +77,11 @@ export function Receipt({ hold, show }: { hold: Model["Hold"]; show?: Model["Sho
       <h3>
         {active
           ? `Seats held for ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
-          : state === "released"
-            ? "Seats released"
-            : "Hold expired"}
+          : state === "consumed"
+            ? "Booking confirmed"
+            : state === "released"
+              ? "Seats released"
+              : "Hold expired"}
       </h3>
       {hold.lines?.map((s) => (
         <div className="row" key={s.seatId}>
@@ -72,13 +92,31 @@ export function Receipt({ hold, show }: { hold: Model["Hold"]; show?: Model["Sho
         <b>Total</b>
         <b>{money(hold.lines?.reduce((n, s) => n + s.priceMinor, 0) ?? 0)}</b>
       </div>
-      <p>Sandbox · No payment taken or ticket issued.</p>
-      {active ? (
+      <p>
+        Sandbox only · No real payment. Continuing accepts the current price and five-minute hold
+        limit.
+      </p>
+      {orderId ? (
+        <a href={`/orders?id=${orderId}`} className="primary">
+          View order
+        </a>
+      ) : (
+        active && (
+          <button type="button" className="primary" disabled={busy} onClick={checkout}>
+            Continue to checkout
+          </button>
+        )
+      )}
+      {orderId ? (
+        <a className="draft" href="/tickets">
+          My tickets
+        </a>
+      ) : active ? (
         <>
-          <Link href="/tickets" className="primary">
+          <Link href="/tickets" className="draft">
             My tickets
           </Link>
-          <button type="button" className="draft" onClick={release}>
+          <button type="button" disabled={busy} className="draft" onClick={release}>
             Release seats
           </button>
         </>
@@ -87,7 +125,11 @@ export function Receipt({ hold, show }: { hold: Model["Hold"]; show?: Model["Sho
           Choose seats again
         </a>
       )}
-      {error && <p role="alert">Could not release seats. Please retry.</p>}
+      {error && (
+        <p role="alert">
+          Couldn’t update the reservation. Check your order or refresh before retrying.
+        </p>
+      )}
     </section>
   );
 }
