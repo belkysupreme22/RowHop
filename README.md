@@ -1,8 +1,8 @@
 # RowHop
 
-Responsive cinema and football booking for Addis Ababa. M5 includes interactive seat comparison, group voting, temporary holds, simulated payment and personal ticket records. This is a local sandbox. No real charges or valid admission passes are created.
+Responsive cinema and football booking for Addis Ababa. M6 includes interactive seat comparison, group voting, temporary holds, simulated payment, QR admission and cancellation review. This is a local sandbox. No real charges or valid admission passes are created.
 
-[Architecture](docs/m0/01-architecture.md) · [Data model](docs/m0/02-data-model.md) · [Target API](docs/m0/openapi.yaml) · [M1 foundation](docs/M1.md) · [M2 cinema](docs/M2.md) · [M3 stadium](docs/M3.md) · [M4 groups](docs/M4.md) · [M5 payments](docs/M5.md) · [Social sign-in](docs/social.md)
+[Architecture](docs/m0/01-architecture.md) · [Data model](docs/m0/02-data-model.md) · [Target API](docs/m0/openapi.yaml) · [M1 foundation](docs/M1.md) · [M2 cinema](docs/M2.md) · [M3 stadium](docs/M3.md) · [M4 groups](docs/M4.md) · [M5 payments](docs/M5.md) · [M6 admission](docs/M6.md) · [Social sign-in](docs/social.md)
 
 ## Start a sandbox
 
@@ -44,6 +44,8 @@ node --import tsx tests/cinema.ts --stadium
 node --import tsx tests/groups.ts
 node --import tsx tests/payments.ts
 node --import tsx tests/staff.ts
+node --import tsx tests/sign-in.ts
+node --import tsx tests/admission.ts
 node --import tsx tests/social.ts
 pnpm e2e
 node --import tsx tests/seat-flow.ts
