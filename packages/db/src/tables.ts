@@ -317,12 +317,70 @@ export const tickets = pgTable(
     performanceId: uuid("performance_id").notNull(),
     seatId: uuid("seat_id").notNull(),
     holder: text().notNull(),
+    state: text().notNull().default("valid"),
+    redeemedAt: timestamp("redeemed_at", { withTimezone: true }),
+    credentialDigest: text("credential_digest").unique(),
   },
   (t) => [
-    unique().on(t.performanceId, t.seatId),
+    uniqueIndex("one_live_ticket").on(t.performanceId, t.seatId).where(sql`state<>'revoked'`),
+    check(
+      "ticket_lifecycle",
+      sql`${t.state} in ('valid','suspended','redeemed','revoked') and (${t.state}='redeemed')=(${t.redeemedAt} is not null)`,
+    ),
     foreignKey({
       columns: [t.performanceId, t.seatId],
       foreignColumns: [inventory.performanceId, inventory.id],
     }),
+  ],
+);
+export const gateGrants = pgTable(
+  "gate_grant",
+  {
+    userId: text("user_id").notNull(),
+    performanceId: uuid("performance_id")
+      .notNull()
+      .references(() => shows.id),
+    gate: text().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.performanceId, t.gate] })],
+);
+export const cancellations = pgTable(
+  "cancellation",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id),
+    reason: text().notNull(),
+    state: text().notNull().default("requested"),
+    createdAt: instant("created_at").defaultNow(),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("one_open_cancellation").on(t.orderId).where(sql`state<>'denied'`),
+    check("cancellation_state", sql`${t.state} in ('requested','approved','denied')`),
+  ],
+);
+export const actions = pgTable(
+  "venue_action",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    actor: text(),
+    key: uuid(),
+    action: text().notNull(),
+    fingerprint: text(),
+    performanceId: uuid("performance_id"),
+    ticketId: uuid("ticket_id"),
+    deviceId: uuid("device_id"),
+    gate: text(),
+    reason: text(),
+    result: text().notNull(),
+    response: jsonb(),
+    createdAt: instant("created_at").defaultNow(),
+  },
+  (t) => [
+    unique().on(t.actor, t.key),
+    uniqueIndex("admit_once").on(t.ticketId).where(sql`result='admit'`),
+    index("show_audit").on(t.performanceId, t.createdAt),
   ],
 );

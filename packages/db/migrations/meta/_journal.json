@@ -43,6 +43,13 @@
       "when": 1798789335784,
       "tag": "0005_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798790074143,
+      "tag": "0006_admission",
+      "breakpoints": true
     }
   ]
 }
