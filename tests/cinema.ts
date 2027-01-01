@@ -5,6 +5,7 @@ import { betterAuth } from "better-auth";
 import { testUtils } from "better-auth/plugins";
 import { customers, origin } from "../apps/api/src/auth";
 import { pool, transaction } from "../packages/db/src";
+import { observe, report } from "./seat-burst";
 
 assert.equal(process.env.ROWHOP_ENV, "sandbox");
 assert.equal(new URL(origin).hostname, "127.0.0.1");
@@ -80,8 +81,28 @@ select $1,id,label,price,'available',section_id from performance_seat where perf
   );
   const keys = clients.map(() => randomUUID());
   const run = (i: number) => clients[i]("/holds", { quoteId: quotes[i].data.id }, keys[i]);
+  const burst = process.argv.includes("--burst");
+  const observers = Array.from({ length: burst ? 25 : 0 }, () => observe(base, show, inventory));
   const start = performance.now();
-  const attempts = await Promise.all(clients.map((_, i) => run(i)));
+  const elapsed: number[] = [];
+  const [attempts, updates] = await Promise.all([
+    Promise.all(
+      clients.map(async (_, i) => {
+        const result = await run(i);
+        elapsed.push(performance.now() - start);
+        return result;
+      }),
+    ),
+    Promise.all(observers),
+  ]);
+  if (burst) {
+    report("hold response", elapsed);
+    const p95 = report(
+      "hold to refreshed inventory",
+      updates.map((time) => time - start),
+    );
+    assert.ok(p95 <= 2000, "Seat updates exceeded the two-second p95 budget");
+  }
   const winners = attempts.filter((a) => a.status === 201);
   const conflicts = attempts.filter((a) => a.status === 409 && a.data.conflicts?.length === 3);
   console.log(
@@ -90,7 +111,7 @@ select $1,id,label,price,'available',section_id from performance_seat where perf
     "won",
     conflicts.length,
     "conflicts",
-    Math.round(performance.now() - start),
+    Math.round(Math.max(...elapsed)),
     "ms",
   );
   assert.equal(winners.length, 1);
