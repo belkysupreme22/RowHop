@@ -20,7 +20,7 @@ async function buyer() {
   return async (
     path: string,
     body?: object,
-    status = body ? 201 : 200,
+    status: number | number[] = body ? 201 : 200,
     key: string = randomUUID(),
     method = body ? "POST" : "GET",
   ) => {
@@ -30,7 +30,10 @@ async function buyer() {
     h.set("idempotency-key", key);
     const r = await fetch(base + path, { method, headers: h, body: JSON.stringify(body) });
     const data = await r.json();
-    assert.equal(r.status, status, `${method} ${path} returned ${r.status} ${data.code}`);
+    assert.ok(
+      (Array.isArray(status) ? status : [status]).includes(r.status),
+      `${method} ${path} returned ${r.status} ${data.code}`,
+    );
     return data;
   };
 }
@@ -139,7 +142,14 @@ async function run(stadium: boolean) {
   const after = await a(retryPath);
   assert.equal(after.paymentState, "declined");
   await a(`${retryPath}/attempts`, input, 409);
-  const next = await a(`${retryPath}/attempts`, { ...input, revision: after.revision }, 202);
+  const contenders = await Promise.all(
+    Array.from({ length: 20 }, () =>
+      a(`${retryPath}/attempts`, { ...input, revision: after.revision }, [202, 409]),
+    ),
+  );
+  assert.equal(contenders.filter((r) => r.code === "HTTP_409").length, 19);
+  const next = contenders.find((r) => r.id);
+  assert.ok(next);
   assert.notEqual(next.id, declined.id);
   await ready(next.id);
   await reconcilePayments();
